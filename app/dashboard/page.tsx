@@ -30,7 +30,7 @@ const projects = [
   {
     title: 'Document System',
     description: 'Quotes, Invoices and Receipts for Hama Enterprise Ng.',
-    href: 'https://github.com/WebDevNinja12/hama-document-system',
+    href: 'https://hama-document-system.vercel.app/login',
     color: 'from-violet-500 to-purple-600',
   },
   {
