@@ -6,26 +6,26 @@ const projects = [
   {
     title: 'Finance App',
     description: 'Parent company dashboard for Construction, InfoTech, Logistics and Product Sales.',
-    href: 'https://github.com/WebDevNinja12/hama-finance-app',
+    href: 'https://hama-finance-app.vercel.app/',
     color: 'from-emerald-500 to-teal-600',
   },
   {
     title: 'Enterprise Store',
-    description: 'E-commerce store for physical goods. Orders, products, payments.',
-    href: 'https://github.com/WebDevNinja12/hama-enterprise-store',
+    description: 'E-commerce store admin – products, orders, payments.',
+    href: 'https://hama-enterprise-store.vercel.app/admin/login',
     color: 'from-blue-500 to-indigo-600',
+  },
+  {
+    title: 'BuildForge Construction',
+    description: 'Construction platform admin – assets, land, tools, workers, projects.',
+    href: 'https://buildforge-construction.vercel.app/admin/login',
+    color: 'from-yellow-500 to-orange-600',
   },
   {
     title: 'Logistics',
     description: 'Mobility & logistics platform – rides, shipments, fleet.',
     href: 'https://github.com/WebDevNinja12/hama-logistics',
     color: 'from-orange-500 to-amber-600',
-  },
-  {
-    title: 'BuildForge Construction',
-    description: 'Construction platform: assets, land, tools, workers, projects.',
-    href: 'https://github.com/WebDevNinja12/buildforge-construction',
-    color: 'from-yellow-500 to-orange-600',
   },
   {
     title: 'Document System',
@@ -64,7 +64,6 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      {/* Header */}
       <header className="border-b border-slate-800/80 bg-slate-900/50 backdrop-blur-xl sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -87,12 +86,11 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      {/* Main */}
       <main className="max-w-6xl mx-auto px-6 py-10">
         <div className="mb-8">
           <h2 className="text-xl font-semibold">Welcome back</h2>
           <p className="text-sm text-slate-400 mt-1">
-            Select a project to open its admin area. All admin logins are centralized here.
+            Select a project to open its admin area. More login pages can be added later.
           </p>
         </div>
 
@@ -117,7 +115,7 @@ export default function AdminDashboard() {
         </div>
 
         <p className="text-xs text-slate-500 mt-10 text-center">
-          Tip: After you deploy each project, replace the GitHub links with the real live admin URLs.
+          More admin login pages can be added later. Just send the URL.
         </p>
       </main>
     </div>
