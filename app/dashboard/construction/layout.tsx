@@ -7,20 +7,11 @@ const nav = [
   { href: '/dashboard/construction', label: 'Dashboard', exact: true },
   { href: '/dashboard/construction/clients', label: 'Clients' },
   { href: '/dashboard/construction/payments', label: 'Payments' },
-  { href: '/dashboard/construction/scan', label: 'Scan QR' },
-  { href: '/dashboard/construction/finished-projects', label: 'Finished Projects' },
+  { href: '/dashboard/construction/reservations', label: 'Reservations' },
   { href: '/dashboard/construction/services', label: 'Services' },
   { href: '/dashboard/construction/tools', label: 'Tools' },
-  { href: '/dashboard/construction/tool-returns', label: 'Tool returns' },
-  { href: '/dashboard/construction/reservations', label: 'Reservations' },
-  { href: '/dashboard/construction/installments', label: 'Installment Plans' },
   { href: '/dashboard/construction/workers', label: 'Workers' },
-  { href: '/dashboard/construction/documents', label: 'Documents' },
-  { href: '/dashboard/construction/cancellations', label: 'Cancellations & Refunds' },
-  { href: '/dashboard/construction/quotes', label: 'Quotes' },
-  { href: '/dashboard/construction/deals', label: 'Project Deals' },
   { href: '/dashboard/construction/reports', label: 'Reports' },
-  { href: '/dashboard/construction/settings', label: 'Settings' },
   { href: '/dashboard/construction/activity', label: 'Activity Log' },
 ];
 
@@ -82,7 +73,7 @@ export default function ConstructionLayout({
 
         {/* Mobile nav */}
         <div className="lg:hidden overflow-x-auto bg-[#0f172a] px-3 py-2 flex gap-1">
-          {nav.slice(0, 6).map((item) => {
+          {nav.map((item) => {
             const active = item.exact
               ? pathname === item.href
               : pathname.startsWith(item.href);

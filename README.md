@@ -65,6 +65,15 @@ http://localhost:3000/api/gate?key=YOUR_DEVICE_GATE_SECRET
 5. Unlock your browser:  
    `https://admin.yourdomain.com/api/gate?key=YOUR_DEVICE_GATE_SECRET`
 
+
+## Connected apps (Construction)
+
+The portal talks to the Construction app (`buildforge-construction`) through a single secure proxy at `/api/construction/*`.
+
+- Every `/api/*` route (except login, logout and the device gate) requires a valid admin session.
+- The proxy only forwards a fixed allowlist of admin endpoints (clients, payments, reservations, services, tools, workers, reports, activity, site mode, contract termination, asset lifecycle, export). Password change and data purge are intentionally not exposed.
+- Set the same `ADMIN_SERVICE_KEY` on both apps, plus `CONSTRUCTION_API_URL` here. On the Construction app also set `ADMIN_EMAIL` (the real admin account actions are logged under).
+
 ## Rate Limiting
 
 Current implementation uses an in-memory store (works well for low-to-medium traffic on a single region).

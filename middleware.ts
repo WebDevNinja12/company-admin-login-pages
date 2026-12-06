@@ -2,7 +2,24 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 
-const secretKey = new TextEncoder().encode(process.env.JWT_SECRET);
+const jwtSecret = process.env.JWT_SECRET;
+// Fail closed: with no JWT_SECRET configured nobody is treated as logged in.
+const secretKey = jwtSecret ? new TextEncoder().encode(jwtSecret) : null;
+
+async function isAdminSession(request: NextRequest): Promise<boolean> {
+  if (!secretKey) return false;
+  const token = request.cookies.get('admin_session')?.value;
+  if (!token) return false;
+  try {
+    const { payload } = await jwtVerify(token, secretKey);
+    return payload.role === 'admin';
+  } catch {
+    return false;
+  }
+}
+
+// API routes that must work without an admin session (login flow only).
+const PUBLIC_API = new Set(['/api/gate', '/api/auth/login', '/api/auth/logout']);
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -37,20 +54,18 @@ export async function middleware(request: NextRequest) {
     return new NextResponse('403 Access Denied: Unauthorized Device', { status: 403 });
   }
 
-  // 5. Protect /dashboard routes (must have valid logged-in Admin JWT)
+  // 5. Protect /dashboard pages: valid admin JWT required
   if (pathname.startsWith('/dashboard')) {
-    const sessionToken = request.cookies.get('admin_session')?.value;
-    if (!sessionToken) {
+    if (!(await isAdminSession(request))) {
       return NextResponse.redirect(new URL('/', request.url));
     }
+  }
 
-    try {
-      const { payload } = await jwtVerify(sessionToken, secretKey);
-      if (payload.role !== 'admin') {
-        return NextResponse.redirect(new URL('/', request.url));
-      }
-    } catch {
-      return NextResponse.redirect(new URL('/', request.url));
+  // 6. Protect every API route (Construction / Logistics proxies hold the
+  //    shared service key, so they must never be reachable without login)
+  if (pathname.startsWith('/api/') && !PUBLIC_API.has(pathname)) {
+    if (!(await isAdminSession(request))) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
   }
 
