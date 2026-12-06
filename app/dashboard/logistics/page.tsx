@@ -10,58 +10,7 @@ type Stats = {
   openSupport: number;
 };
 
-const modules = [
-  {
-    title: 'Pending Payments',
-    description: 'Review and approve bank transfers & payment proofs',
-    href: '/dashboard/logistics/payments',
-    color: 'from-amber-500 to-orange-600',
-  },
-  {
-    title: 'Shipments',
-    description: 'Track and manage all customer shipments',
-    href: '/dashboard/logistics/shipments',
-    color: 'from-blue-500 to-cyan-600',
-  },
-  {
-    title: 'Vehicles',
-    description: 'Manage vehicle listings for sale and rent',
-    href: '/dashboard/logistics/vehicles',
-    color: 'from-emerald-500 to-teal-600',
-  },
-  {
-    title: 'Rental Fleet',
-    description: 'Active rentals, returns and availability',
-    href: '/dashboard/logistics/rentals',
-    color: 'from-violet-500 to-purple-600',
-  },
-  {
-    title: 'Orders',
-    description: 'Vehicle sales and installment orders',
-    href: '/dashboard/logistics/orders',
-    color: 'from-pink-500 to-rose-600',
-  },
-  {
-    title: 'Customers',
-    description: 'Customer accounts, wallets and activity',
-    href: '/dashboard/logistics/customers',
-    color: 'from-indigo-500 to-blue-600',
-  },
-  {
-    title: 'Support',
-    description: 'Customer support tickets',
-    href: '/dashboard/logistics/support',
-    color: 'from-red-500 to-orange-600',
-  },
-  {
-    title: 'Settings',
-    description: 'Logistics system settings',
-    href: '/dashboard/logistics/settings',
-    color: 'from-slate-500 to-slate-700',
-  },
-];
-
-export default function LogisticsAdminPage() {
+export default function LogisticsOverviewPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -93,85 +42,106 @@ export default function LogisticsAdminPage() {
   const kpis = [
     {
       label: 'Revenue (today)',
-      value: loading ? '…' : stats ? `₦${Number(stats.revenueToday).toLocaleString()}` : '—',
-      sub: error ? 'API not connected' : 'Today',
+      value: loading
+        ? '…'
+        : stats
+          ? `₦${Number(stats.revenueToday).toLocaleString()}`
+          : '—',
     },
     {
       label: 'Pending payments',
       value: loading ? '…' : stats ? String(stats.pendingPayments) : '—',
-      sub: 'Needs attention',
     },
     {
       label: 'Active shipments',
       value: loading ? '…' : stats ? String(stats.activeShipments) : '—',
-      sub: 'In transit',
     },
     {
       label: 'Open support',
       value: loading ? '…' : stats ? String(stats.openSupport) : '—',
-      sub: 'Tickets',
     },
   ];
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      <div className="mb-8">
-        <div className="flex items-center gap-2 text-sm text-slate-400 mb-2">
-          <Link href="/dashboard" className="hover:text-white transition">
-            Dashboard
-          </Link>
-          <span>/</span>
-          <span className="text-slate-200">Logistics</span>
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight">Logistics Admin</h1>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-white">Admin overview</h1>
         <p className="text-sm text-slate-400 mt-1">
-          Manage shipments, vehicles, rentals, payments and customers for Hama Logistics.
+          Needs attention and key metrics for Hama Logistics
         </p>
       </div>
 
       {error && (
-        <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-          {error}. Set <code className="text-amber-100">LOGISTICS_API_URL</code> in Vercel to connect real data.
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          <p className="font-medium">Could not load live data</p>
+          <p className="mt-1 text-amber-100/80">
+            {error}. Make sure <code className="text-amber-50">LOGISTICS_API_URL</code> and{' '}
+            <code className="text-amber-50">ADMIN_SERVICE_KEY</code> are set in Vercel, then redeploy.
+          </p>
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {kpis.map((kpi) => (
+      {/* KPI cards – light style like Logistics */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {kpis.map((k) => (
           <div
-            key={kpi.label}
-            className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5"
+            key={k.label}
+            className="rounded-2xl bg-white text-slate-800 border border-slate-200 p-4 shadow-sm"
           >
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-              {kpi.label}
-            </p>
-            <p className="mt-1 text-2xl font-bold text-white">{kpi.value}</p>
-            <p className="mt-1 text-xs text-slate-500">{kpi.sub}</p>
+            <p className="text-xs font-medium uppercase text-slate-500">{k.label}</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">{k.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="mb-6">
-        <h2 className="text-lg font-medium mb-4">Modules</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {modules.map((mod) => (
+      {/* Needs attention card */}
+      <div className="rounded-2xl bg-white text-slate-800 border border-slate-200 p-5 shadow-sm">
+        <h2 className="font-semibold text-slate-900">Needs attention</h2>
+        <ul className="mt-3 space-y-2 text-sm text-slate-600">
+          <li>
             <Link
-              key={mod.title}
-              href={mod.href}
-              className="group rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-600 p-5 transition block"
+              href="/dashboard/logistics/payments"
+              className="text-blue-600 hover:underline"
             >
-              <div
-                className={`w-10 h-10 rounded-xl bg-gradient-to-br ${mod.color} flex items-center justify-center mb-4 shadow-lg`}
-              >
-                <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-                </svg>
-              </div>
-              <h3 className="font-medium text-slate-100 group-hover:text-white">{mod.title}</h3>
-              <p className="text-sm text-slate-400 mt-1 leading-relaxed">{mod.description}</p>
+              Pending payments queue →
             </Link>
-          ))}
-        </div>
+          </li>
+          <li>
+            <Link
+              href="/dashboard/logistics/shipments"
+              className="text-blue-600 hover:underline"
+            >
+              Active shipments →
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/dashboard/logistics/support"
+              className="text-blue-600 hover:underline"
+            >
+              Open support tickets →
+            </Link>
+          </li>
+        </ul>
       </div>
-    </main>
+
+      {/* Quick modules */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {[
+          { title: 'Shipments', href: '/dashboard/logistics/shipments', desc: 'Track and manage deliveries' },
+          { title: 'Vehicles', href: '/dashboard/logistics/vehicles', desc: 'Sale & rental listings' },
+          { title: 'Customers', href: '/dashboard/logistics/customers', desc: 'Accounts and wallets' },
+        ].map((item) => (
+          <Link
+            key={item.title}
+            href={item.href}
+            className="rounded-2xl bg-white text-slate-800 border border-slate-200 p-4 shadow-sm hover:border-blue-300 transition block"
+          >
+            <p className="font-semibold text-slate-900">{item.title}</p>
+            <p className="text-sm text-slate-500 mt-1">{item.desc}</p>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }
