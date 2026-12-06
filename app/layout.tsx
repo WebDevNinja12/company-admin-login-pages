@@ -5,8 +5,12 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Admin Portal',
-  description: 'Restricted company admin portal',
+  title: 'Hama Admin Portal',
+  description: 'Central administration portal for Hama Enterprise Ng',
+  icons: {
+    icon: '/icon.svg',
+    apple: '/icon.svg',
+  },
 };
 
 export default function RootLayout({
