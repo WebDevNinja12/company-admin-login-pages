@@ -11,6 +11,13 @@ const projects = [
     ready: true,
   },
   {
+    title: 'Construction',
+    description: 'BuildForge – clients, reservations, payments, tools & workers.',
+    href: '/dashboard/construction',
+    color: 'from-yellow-500 to-orange-600',
+    ready: true,
+  },
+  {
     title: 'Finance App',
     description: 'Parent company dashboard for all business units.',
     href: 'https://hama-finance-app.vercel.app/',
@@ -24,13 +31,6 @@ const projects = [
     color: 'from-blue-500 to-indigo-600',
     external: true,
   },
-  {
-    title: 'BuildForge Construction',
-    description: 'Construction platform admin.',
-    href: 'https://buildforge-construction.vercel.app/admin/login',
-    color: 'from-yellow-500 to-orange-600',
-    external: true,
-  },
 ];
 
 export default function AdminDashboard() {
@@ -39,7 +39,7 @@ export default function AdminDashboard() {
       <div className="mb-8">
         <h2 className="text-xl font-semibold">Welcome back</h2>
         <p className="text-sm text-slate-400 mt-1">
-          Select a module. Logistics is now available inside this portal.
+          Select a module. Logistics and Construction are available inside this portal.
         </p>
       </div>
 

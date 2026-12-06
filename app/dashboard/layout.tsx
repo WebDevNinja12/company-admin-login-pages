@@ -10,6 +10,7 @@ const LOGO_URL =
 const mainNav = [
   { href: '/dashboard', label: 'Overview', exact: true },
   { href: '/dashboard/logistics', label: 'Logistics' },
+  { href: '/dashboard/construction', label: 'Construction' },
 ];
 
 export default function DashboardLayout({
