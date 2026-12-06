@@ -4,12 +4,16 @@ import './globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
 
+const LOGO_URL =
+  'https://raw.githubusercontent.com/WebDevNinja12/company-admin-login-pages/main/logo.png';
+
 export const metadata: Metadata = {
   title: 'Hama Admin Portal',
   description: 'Central administration portal for Hama Enterprise Ng',
   icons: {
-    icon: '/icon.svg',
-    apple: '/icon.svg',
+    icon: LOGO_URL,
+    apple: LOGO_URL,
+    shortcut: LOGO_URL,
   },
 };
 

@@ -1,7 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
+
+const LOGO_URL =
+  'https://raw.githubusercontent.com/WebDevNinja12/company-admin-login-pages/main/logo.png';
 
 const mainNav = [
   { href: '/dashboard', label: 'Overview', exact: true },
@@ -27,9 +31,14 @@ export default function DashboardLayout({
       <header className="border-b border-slate-800/80 bg-slate-900/50 backdrop-blur-xl sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20">
-              <span className="text-white text-sm font-bold tracking-tight">H</span>
-            </div>
+            <Image
+              src={LOGO_URL}
+              alt="Hama logo"
+              width={36}
+              height={36}
+              className="rounded-lg object-contain bg-white/5"
+              priority
+            />
             <div>
               <h1 className="text-base font-semibold tracking-tight">Hama Admin Portal</h1>
               <p className="text-xs text-slate-400">Central administration</p>

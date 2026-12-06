@@ -2,6 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
+
+const LOGO_URL =
+  'https://raw.githubusercontent.com/WebDevNinja12/company-admin-login-pages/main/logo.png';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -46,8 +50,15 @@ export default function AdminLoginPage() {
 
       <div className="relative w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600 shadow-lg shadow-blue-600/30 mb-4">
-            <span className="text-white text-2xl font-bold">H</span>
+          <div className="inline-flex items-center justify-center mb-4">
+            <Image
+              src={LOGO_URL}
+              alt="Hama logo"
+              width={72}
+              height={72}
+              className="rounded-2xl object-contain bg-white/5 p-1"
+              priority
+            />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight">Hama Admin Portal</h1>
           <p className="text-sm text-slate-400 mt-1">
@@ -120,7 +131,7 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 font-medium text-white shadow-lg shadow-blue-600/25 transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 font-medium text-white shadow-lg shadow-blue-600/25 transition disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? 'Authenticating…' : 'Sign in'}
             </button>
