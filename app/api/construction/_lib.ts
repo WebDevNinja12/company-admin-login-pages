@@ -30,20 +30,15 @@ export function getConstructionConfig() {
   };
 }
 
-export async function proxyGet(path: string, searchParams?: URLSearchParams) {
-  return proxyRequest('GET', path, undefined, searchParams);
-}
-
 export async function proxyRequest(
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: string,
   path: string,
-  body?: unknown,
-  searchParams?: URLSearchParams
+  options?: { searchParams?: URLSearchParams; body?: unknown }
 ) {
   const { error, baseUrl, headers } = getConstructionConfig();
   if (error || !baseUrl || !headers) return error!;
 
-  const qs = searchParams?.toString();
+  const qs = options?.searchParams?.toString();
   const url = `${baseUrl}${path}${qs ? `?${qs}` : ''}`;
 
   try {
@@ -51,24 +46,35 @@ export async function proxyRequest(
       method,
       headers,
       cache: 'no-store',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body:
+        options?.body !== undefined && method !== 'GET' && method !== 'HEAD'
+          ? JSON.stringify(options.body)
+          : undefined,
     });
 
-    const data = await res.json().catch(() => ({}));
-
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: (data as { error?: string }).error || 'Construction API error', detail: data },
-        { status: res.status }
-      );
+    const text = await res.text();
+    let data: unknown = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      data = { raw: text };
     }
 
-    return NextResponse.json(data);
+    if (!res.ok) {
+      const errMsg =
+        typeof data === 'object' && data && 'error' in data
+          ? String((data as { error: string }).error)
+          : 'Construction API error';
+      return NextResponse.json({ error: errMsg, detail: data }, { status: res.status });
+    }
+
+    return NextResponse.json(data, { status: res.status });
   } catch (err) {
     console.error('Construction proxy error:', err);
-    return NextResponse.json(
-      { error: 'Failed to reach Construction API' },
-      { status: 502 }
-    );
+    return NextResponse.json({ error: 'Failed to reach Construction API' }, { status: 502 });
   }
+}
+
+export async function proxyGet(path: string, searchParams?: URLSearchParams) {
+  return proxyRequest('GET', path, { searchParams });
 }

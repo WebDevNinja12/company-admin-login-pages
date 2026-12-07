@@ -7,5 +7,5 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   const body = await request.json().catch(() => ({}));
-  return proxyRequest('PATCH', '/api/admin/payments', body);
+  return proxyRequest('PATCH', '/api/admin/payments', { body });
 }

@@ -1,11 +1,10 @@
 import { proxyGet, proxyRequest } from '../_lib';
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  return proxyGet('/api/admin/reservations', searchParams);
+export async function GET() {
+  return proxyGet('/api/admin/reservations');
 }
 
 export async function PATCH(request: Request) {
   const body = await request.json().catch(() => ({}));
-  return proxyRequest('PATCH', '/api/admin/reservations', body);
+  return proxyRequest('PATCH', '/api/admin/reservations', { body });
 }
