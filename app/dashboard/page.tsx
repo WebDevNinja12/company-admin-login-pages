@@ -12,10 +12,11 @@ const projects = [
   },
   {
     title: 'Construction',
-    description: 'BuildForge – clients, reservations, payments, tools & workers.',
+    description: 'Full Hama Construction admin — dashboard, clients, payments, tools & more.',
     href: '/dashboard/construction',
     color: 'from-yellow-500 to-orange-600',
     ready: true,
+    sso: '/api/construction/sso',
   },
   {
     title: 'Finance App',
@@ -39,7 +40,7 @@ export default function AdminDashboard() {
       <div className="mb-8">
         <h2 className="text-xl font-semibold">Welcome back</h2>
         <p className="text-sm text-slate-400 mt-1">
-          Select a module. Logistics and Construction are available inside this portal.
+          Select a module. Construction supports a light panel here or the full original admin.
         </p>
       </div>
 
@@ -66,18 +67,15 @@ export default function AdminDashboard() {
                 )}
               </div>
               <p className="text-sm text-slate-400 leading-relaxed">{project.description}</p>
+              {'sso' in project && project.sso && (
+                <p className="mt-3 text-xs text-amber-400/90">Also: open full original admin via SSO</p>
+              )}
             </>
           );
 
           if (project.external) {
             return (
-              <a
-                key={project.title}
-                href={project.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={className}
-              >
+              <a key={project.title} href={project.href} target="_blank" rel="noopener noreferrer" className={className}>
                 {content}
               </a>
             );

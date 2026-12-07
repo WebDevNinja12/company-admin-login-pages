@@ -21,10 +21,17 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const router = useRouter();
 
+  // Full-bleed Construction experience — hide central chrome
+  const isConstruction = pathname.startsWith('/dashboard/construction');
+
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/');
     router.refresh();
+  }
+
+  if (isConstruction) {
+    return <>{children}</>;
   }
 
   return (
