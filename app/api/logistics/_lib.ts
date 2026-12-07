@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-const LOGISTICS_API_URL = process.env.LOGISTICS_API_URL; // e.g. https://hama-logistics.vercel.app
+const LOGISTICS_API_URL = process.env.LOGISTICS_API_URL;
 const ADMIN_SERVICE_KEY = process.env.ADMIN_SERVICE_KEY;
 
 export function getLogisticsConfig() {
@@ -10,8 +10,8 @@ export function getLogisticsConfig() {
         { error: 'LOGISTICS_API_URL is not configured' },
         { status: 500 }
       ),
-      baseUrl: null,
-      headers: null,
+      baseUrl: null as string | null,
+      headers: null as HeadersInit | null,
     };
   }
 
@@ -31,6 +31,15 @@ export function getLogisticsConfig() {
 }
 
 export async function proxyGet(path: string, searchParams?: URLSearchParams) {
+  return proxyRequest('GET', path, undefined, searchParams);
+}
+
+export async function proxyRequest(
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: unknown,
+  searchParams?: URLSearchParams
+) {
   const { error, baseUrl, headers } = getLogisticsConfig();
   if (error || !baseUrl || !headers) return error!;
 
@@ -39,16 +48,17 @@ export async function proxyGet(path: string, searchParams?: URLSearchParams) {
 
   try {
     const res = await fetch(url, {
-      method: 'GET',
+      method,
       headers,
       cache: 'no-store',
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     });
 
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
       return NextResponse.json(
-        { error: data.error || 'Logistics API error' },
+        { error: (data as { error?: string }).error || 'Logistics API error', detail: data },
         { status: res.status }
       );
     }
