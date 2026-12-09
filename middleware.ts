@@ -4,17 +4,6 @@ import { jwtVerify } from 'jose';
 
 const secretKey = new TextEncoder().encode(process.env.JWT_SECRET);
 
-async function isCentralAdmin(request: NextRequest): Promise<boolean> {
-  const sessionToken = request.cookies.get('admin_session')?.value;
-  if (!sessionToken) return false;
-  try {
-    const { payload } = await jwtVerify(sessionToken, secretKey);
-    return payload.role === 'admin';
-  } catch {
-    return false;
-  }
-}
-
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get('host') || '';
@@ -43,24 +32,17 @@ export async function middleware(request: NextRequest) {
     return new NextResponse('403 Access Denied: Unauthorized Device', { status: 403 });
   }
 
-  // Full Construction admin (proxied) — central admin session required
-  if (pathname.startsWith('/admin') || pathname.startsWith('/api/admin')) {
-    // Allow SSO bootstrap without Construction session yet
-    if (pathname.startsWith('/api/admin/central-sso')) {
-      if (!(await isCentralAdmin(request))) {
-        return NextResponse.redirect(new URL('/', request.url));
-      }
-      return NextResponse.next();
-    }
-
-    if (!(await isCentralAdmin(request))) {
+  if (pathname.startsWith('/dashboard') || pathname.startsWith('/api/construction')) {
+    const sessionToken = request.cookies.get('admin_session')?.value;
+    if (!sessionToken) {
       return NextResponse.redirect(new URL('/', request.url));
     }
-    return NextResponse.next();
-  }
-
-  if (pathname.startsWith('/dashboard')) {
-    if (!(await isCentralAdmin(request))) {
+    try {
+      const { payload } = await jwtVerify(sessionToken, secretKey);
+      if (payload.role !== 'admin') {
+        return NextResponse.redirect(new URL('/', request.url));
+      }
+    } catch {
       return NextResponse.redirect(new URL('/', request.url));
     }
   }
