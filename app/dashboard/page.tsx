@@ -8,28 +8,30 @@ const projects = [
     description: 'Full Hama Logistics admin — shipments, vehicles, rentals, payments & more.',
     href: '/dashboard/logistics',
     color: 'from-orange-500 to-amber-600',
-    badge: 'Full panel',
   },
   {
     title: 'Construction',
     description: 'Full Hama Construction admin — clients, payments, tools, QR, reports.',
     href: '/dashboard/construction',
     color: 'from-yellow-500 to-orange-600',
-    badge: 'Full panel',
   },
   {
     title: 'Finance',
     description: 'Full Hama Finance admin — company value, transactions, products, sectors.',
     href: '/dashboard/finance',
     color: 'from-emerald-500 to-teal-600',
-    badge: 'Full panel',
   },
   {
     title: 'Enterprise Store',
     description: 'Full Store admin — products, orders, gallery, settings.',
     href: '/dashboard/store',
     color: 'from-blue-500 to-indigo-600',
-    badge: 'Full panel',
+  },
+  {
+    title: 'Document System',
+    description: 'Quotes, invoices, receipts, customers, deliveries & reports.',
+    href: '/dashboard/documents',
+    color: 'from-violet-500 to-purple-600',
   },
 ];
 
@@ -39,7 +41,7 @@ export default function AdminDashboard() {
       <div className="mb-8">
         <h2 className="text-xl font-semibold">Welcome back</h2>
         <p className="text-sm text-slate-400 mt-1">
-          All modules open their full native admin panels via secure SSO.
+          All modules open their full native apps via secure SSO.
         </p>
       </div>
 
@@ -60,7 +62,7 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-2 mb-1">
               <h3 className="font-medium text-slate-100 group-hover:text-white">{project.title}</h3>
               <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-medium">
-                {project.badge}
+                Full panel
               </span>
             </div>
             <p className="text-sm text-slate-400 leading-relaxed">{project.description}</p>
