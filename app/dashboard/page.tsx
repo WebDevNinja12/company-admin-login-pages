@@ -8,15 +8,15 @@ const projects = [
     description: 'Shipments, vehicles, rentals, payments & customers.',
     href: '/dashboard/logistics',
     color: 'from-orange-500 to-amber-600',
-    ready: true,
+    badge: 'Inside',
   },
   {
     title: 'Construction',
-    description: 'Full Hama Construction admin — dashboard, clients, payments, tools & more.',
+    description:
+      'Full Hama Construction admin panel (dashboard, clients, payments, tools, QR, reports) on this portal.',
     href: '/dashboard/construction',
     color: 'from-yellow-500 to-orange-600',
-    ready: true,
-    sso: '/api/construction/sso',
+    badge: 'Full panel',
   },
   {
     title: 'Finance App',
@@ -40,7 +40,7 @@ export default function AdminDashboard() {
       <div className="mb-8">
         <h2 className="text-xl font-semibold">Welcome back</h2>
         <p className="text-sm text-slate-400 mt-1">
-          Select a module. Construction supports a light panel here or the full original admin.
+          Construction opens the complete admin panel on this same domain.
         </p>
       </div>
 
@@ -60,16 +60,13 @@ export default function AdminDashboard() {
               </div>
               <div className="flex items-center gap-2 mb-1">
                 <h3 className="font-medium text-slate-100 group-hover:text-white">{project.title}</h3>
-                {project.ready && (
+                {project.badge && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-medium">
-                    Inside
+                    {project.badge}
                   </span>
                 )}
               </div>
               <p className="text-sm text-slate-400 leading-relaxed">{project.description}</p>
-              {'sso' in project && project.sso && (
-                <p className="mt-3 text-xs text-amber-400/90">Also: open full original admin via SSO</p>
-              )}
             </>
           );
 

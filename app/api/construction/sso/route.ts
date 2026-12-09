@@ -1,27 +1,32 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { createHmac } from 'crypto';
 
 /**
- * Redirects the logged-in central admin into the full Hama Construction /admin UI
- * with a short-lived signed token (no service key in the browser URL long-term).
+ * Bootstrap a Construction admin session on THIS domain (via rewrite proxy),
+ * then send the user into /admin — the full original Construction panel.
  */
-export async function GET() {
-  const base = process.env.CONSTRUCTION_API_URL?.replace(/\/$/, '');
+export async function GET(request: NextRequest) {
   const secret = process.env.ADMIN_SERVICE_KEY;
 
-  if (!base || !secret) {
+  if (!secret) {
     return NextResponse.json(
       {
         error:
-          'Set CONSTRUCTION_API_URL and ADMIN_SERVICE_KEY on this project, and ADMIN_SERVICE_KEY on Construction',
+          'Set ADMIN_SERVICE_KEY on this project (same value as on buildforge-construction)',
       },
       { status: 500 }
     );
   }
 
-  const exp = String(Date.now() + 5 * 60 * 1000); // 5 minutes
+  const exp = String(Date.now() + 5 * 60 * 1000);
   const sig = createHmac('sha256', secret).update(exp).digest('hex');
-  const url = `${base}/api/admin/central-sso?exp=${encodeURIComponent(exp)}&sig=${encodeURIComponent(sig)}`;
+
+  // Stay on the portal host so the session cookie is set for this domain
+  const url = request.nextUrl.clone();
+  url.pathname = '/api/admin/central-sso';
+  url.search = '';
+  url.searchParams.set('exp', exp);
+  url.searchParams.set('sig', sig);
 
   return NextResponse.redirect(url);
 }
