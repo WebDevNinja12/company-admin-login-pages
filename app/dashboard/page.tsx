@@ -18,11 +18,11 @@ const projects = [
     badge: 'Full panel',
   },
   {
-    title: 'Finance App',
-    description: 'Parent company dashboard for all business units.',
-    href: 'https://hama-finance-app.vercel.app/',
+    title: 'Finance',
+    description: 'Full Hama Finance admin — company value, transactions, products, sectors.',
+    href: '/dashboard/finance',
     color: 'from-emerald-500 to-teal-600',
-    external: true,
+    badge: 'Full panel',
   },
   {
     title: 'Enterprise Store',
@@ -39,7 +39,7 @@ export default function AdminDashboard() {
       <div className="mb-8">
         <h2 className="text-xl font-semibold">Welcome back</h2>
         <p className="text-sm text-slate-400 mt-1">
-          Logistics and Construction open their full native admin panels via secure SSO.
+          Logistics, Construction, and Finance open their full native admin panels via secure SSO.
         </p>
       </div>
 
