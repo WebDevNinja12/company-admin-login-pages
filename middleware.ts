@@ -36,7 +36,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/api/construction') ||
     pathname.startsWith('/api/logistics') ||
-    pathname.startsWith('/api/finance');
+    pathname.startsWith('/api/finance') ||
+    pathname.startsWith('/api/store');
 
   if (needsAdmin) {
     const sessionToken = request.cookies.get('admin_session')?.value;
