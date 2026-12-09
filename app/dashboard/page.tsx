@@ -12,11 +12,10 @@ const projects = [
   },
   {
     title: 'Construction',
-    description:
-      'Full Hama Construction admin panel (dashboard, clients, payments, tools, QR, reports) on this portal.',
+    description: 'Full Hama Construction admin — clients, payments, tools, QR, reports.',
     href: '/dashboard/construction',
     color: 'from-yellow-500 to-orange-600',
-    badge: 'Full panel',
+    badge: 'Reconnect',
   },
   {
     title: 'Finance App',
@@ -40,7 +39,7 @@ export default function AdminDashboard() {
       <div className="mb-8">
         <h2 className="text-xl font-semibold">Welcome back</h2>
         <p className="text-sm text-slate-400 mt-1">
-          Construction opens the complete admin panel on this same domain.
+          Open Construction to reconnect the full admin panel.
         </p>
       </div>
 
