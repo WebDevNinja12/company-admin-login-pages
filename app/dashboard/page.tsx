@@ -5,70 +5,105 @@ import Link from 'next/link';
 const projects = [
   {
     title: 'Logistics',
-    description: 'Full Hama Logistics admin — shipments, vehicles, rentals, payments & more.',
+    description: 'Shipments, vehicles, rentals, rides and payments.',
     href: '/dashboard/logistics',
     color: 'from-orange-500 to-amber-600',
+    ring: 'group-hover:ring-orange-500/30',
+    icon: (
+      <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m6.75 4.5v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v3.375m3-4.5V7.875c0-.621.504-1.125 1.125-1.125h1.5c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125H18" />
+    ),
   },
   {
     title: 'Construction',
-    description: 'Full Hama Construction admin — clients, payments, tools, QR, reports.',
+    description: 'Clients, payments, tools, workers and site QR.',
     href: '/dashboard/construction',
     color: 'from-yellow-500 to-orange-600',
+    ring: 'group-hover:ring-yellow-500/30',
+    icon: (
+      <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 0h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />
+    ),
   },
   {
     title: 'Finance',
-    description: 'Full Hama Finance admin — company value, transactions, products, sectors.',
+    description: 'Company value, transactions, products and sectors.',
     href: '/dashboard/finance',
     color: 'from-emerald-500 to-teal-600',
+    ring: 'group-hover:ring-emerald-500/30',
+    icon: (
+      <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
+    ),
   },
   {
     title: 'Enterprise Store',
-    description: 'Full Store admin — products, orders, gallery, settings.',
+    description: 'Products, orders, gallery and store settings.',
     href: '/dashboard/store',
-    color: 'from-blue-500 to-indigo-600',
+    color: 'from-sky-500 to-blue-600',
+    ring: 'group-hover:ring-sky-500/30',
+    icon: (
+      <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 003.75.614m-16.5 0a3.004 3.004 0 01-.621-4.72l1.189-1.19A1.5 1.5 0 015.378 3h13.243a1.5 1.5 0 011.06.44l1.19 1.189a3 3 0 01-.621 4.72M6.75 18h3.75a.75.75 0 00.75-.75V13.5a.75.75 0 00-.75-.75H6.75a.75.75 0 00-.75.75v3.75c0 .414.336.75.75.75z" />
+    ),
   },
   {
     title: 'Document System',
-    description: 'Quotes, invoices, receipts, customers, deliveries & reports.',
+    description: 'Quotes, invoices, receipts, customers and reports.',
     href: '/dashboard/documents',
     color: 'from-violet-500 to-purple-600',
+    ring: 'group-hover:ring-violet-500/30',
+    icon: (
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+    ),
   },
 ];
 
 export default function AdminDashboard() {
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-      <div className="mb-8">
-        <h2 className="text-xl font-semibold">Welcome back</h2>
-        <p className="text-sm text-slate-400 mt-1">
-          All modules open their full native apps via secure SSO.
-        </p>
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium text-blue-400/90 uppercase tracking-wider mb-1">Overview</p>
+          <h2 className="text-2xl font-semibold tracking-tight text-white">Business modules</h2>
+          <p className="text-sm text-slate-400 mt-1.5 max-w-xl">
+            Open any app with one click. You stay signed in through secure SSO — no separate login.
+          </p>
+        </div>
+        <div className="text-xs text-slate-500 sm:text-right">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 text-emerald-400 px-2.5 py-1 border border-emerald-500/20">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            {projects.length} modules connected
+          </span>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {projects.map((project) => (
           <Link
             key={project.title}
             href={project.href}
-            className="group text-left p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-600 hover:bg-slate-900 transition block"
+            className={`group card-hover relative text-left p-5 rounded-2xl bg-slate-900/60 border border-slate-800/90 ring-1 ring-transparent ${project.ring} block`}
           >
-            <div
-              className={`w-11 h-11 rounded-xl bg-gradient-to-br ${project.color} flex items-center justify-center mb-4 shadow-lg`}
-            >
-              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-              </svg>
-            </div>
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-medium text-slate-100 group-hover:text-white">{project.title}</h3>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-medium">
-                Full panel
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div
+                className={`w-11 h-11 rounded-xl bg-gradient-to-br ${project.color} flex items-center justify-center shadow-lg shrink-0`}
+              >
+                <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                  {project.icon}
+                </svg>
+              </div>
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700/50 group-hover:text-slate-300 transition">
+                Open →
               </span>
             </div>
-            <p className="text-sm text-slate-400 leading-relaxed">{project.description}</p>
+            <h3 className="font-semibold text-slate-100 group-hover:text-white transition">{project.title}</h3>
+            <p className="text-sm text-slate-500 mt-1.5 leading-relaxed group-hover:text-slate-400 transition">
+              {project.description}
+            </p>
           </Link>
         ))}
       </div>
+
+      <p className="mt-10 text-center text-[11px] text-slate-600">
+        Hama Enterprise Ng · Secure device-gated access
+      </p>
     </main>
   );
 }

@@ -11,6 +11,9 @@ const mainNav = [
   { href: '/dashboard', label: 'Overview', exact: true },
   { href: '/dashboard/logistics', label: 'Logistics' },
   { href: '/dashboard/construction', label: 'Construction' },
+  { href: '/dashboard/finance', label: 'Finance' },
+  { href: '/dashboard/store', label: 'Store' },
+  { href: '/dashboard/documents', label: 'Documents' },
 ];
 
 export default function DashboardLayout({
@@ -21,8 +24,13 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const router = useRouter();
 
-  // Full-bleed Construction experience — hide central chrome
-  const isConstruction = pathname.startsWith('/dashboard/construction');
+  // SSO entry routes: no chrome (full native apps)
+  const isSsoEntry =
+    pathname.startsWith('/dashboard/construction') ||
+    pathname.startsWith('/dashboard/logistics') ||
+    pathname.startsWith('/dashboard/finance') ||
+    pathname.startsWith('/dashboard/store') ||
+    pathname.startsWith('/dashboard/documents');
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -30,30 +38,30 @@ export default function DashboardLayout({
     router.refresh();
   }
 
-  if (isConstruction) {
+  if (isSsoEntry) {
     return <>{children}</>;
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800/80 bg-slate-900/50 backdrop-blur-xl sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+    <div className="min-h-screen portal-bg text-slate-100">
+      <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl sticky top-0 z-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <Image
               src={LOGO_URL}
-              alt="Hama logo"
-              width={36}
-              height={36}
-              className="rounded-lg object-contain bg-white/5"
+              alt="Hama"
+              width={32}
+              height={32}
+              className="rounded-lg object-contain shrink-0"
               priority
             />
-            <div>
-              <h1 className="text-base font-semibold tracking-tight">Hama Admin Portal</h1>
-              <p className="text-xs text-slate-400">Central administration</p>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold tracking-tight truncate">Hama Admin</p>
+              <p className="text-[10px] text-slate-500 hidden sm:block">Enterprise portal</p>
             </div>
           </div>
 
-          <nav className="hidden sm:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-0.5 overflow-x-auto">
             {mainNav.map((item) => {
               const active = item.exact
                 ? pathname === item.href
@@ -62,10 +70,10 @@ export default function DashboardLayout({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                     active
                       ? 'bg-slate-800 text-white'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
                   }`}
                 >
                   {item.label}
@@ -76,10 +84,30 @@ export default function DashboardLayout({
 
           <button
             onClick={handleLogout}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium transition border border-slate-700/50"
+            className="shrink-0 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-xs font-medium transition border border-slate-700/60 text-slate-200"
           >
             Log out
           </button>
+        </div>
+
+        {/* Mobile module strip */}
+        <div className="md:hidden border-t border-slate-800/60 px-3 py-2 flex gap-1 overflow-x-auto">
+          {mainNav.map((item) => {
+            const active = item.exact
+              ? pathname === item.href
+              : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap ${
+                  active ? 'bg-slate-800 text-white' : 'text-slate-400'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </div>
       </header>
 

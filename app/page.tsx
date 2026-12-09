@@ -42,33 +42,39 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-slate-100 p-4 relative overflow-hidden">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-600/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-indigo-600/10 rounded-full blur-3xl" />
-      </div>
+    <main className="portal-bg min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+      <div className="absolute inset-0 pointer-events-none opacity-[0.03]"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px)',
+          backgroundSize: '48px 48px',
+        }}
+      />
 
-      <div className="relative w-full max-w-md">
+      <div className="relative w-full max-w-[420px]">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center mb-4">
+          <div className="inline-flex items-center justify-center mb-5 ring-1 ring-white/10 rounded-2xl bg-white/[0.03] p-2.5">
             <Image
               src={LOGO_URL}
               alt="Hama logo"
-              width={72}
-              height={72}
-              className="rounded-2xl object-contain bg-white/5 p-1"
+              width={64}
+              height={64}
+              className="rounded-xl object-contain"
               priority
             />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight">Hama Admin Portal</h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Secure access for authorized personnel only
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight text-white">Hama Admin Portal</h1>
+          <p className="text-sm text-slate-400 mt-1.5">Central access for all business modules</p>
         </div>
 
-        <div className="bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-8 shadow-2xl shadow-black/40">
+        <div className="rounded-2xl border border-slate-800/90 bg-slate-900/70 backdrop-blur-xl p-7 shadow-2xl shadow-black/40">
+          <div className="mb-6">
+            <h2 className="text-lg font-medium text-white">Sign in</h2>
+            <p className="text-xs text-slate-500 mt-1">Authorized staff only · sessions are monitored</p>
+          </div>
+
           {error && (
-            <div className="mb-5 flex items-start gap-3 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300 text-sm">
+            <div className="mb-5 flex items-start gap-3 p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-300 text-sm">
               <svg className="w-5 h-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
@@ -76,10 +82,10 @@ export default function AdminLoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-300 mb-1.5">
-                Email address
+              <label htmlFor="email" className="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wide">
+                Email
               </label>
               <input
                 id="email"
@@ -88,13 +94,13 @@ export default function AdminLoginPage() {
                 autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition"
-                placeholder="admin@company.com"
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700/80 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/60 transition text-sm"
+                placeholder="you@hamaenterprise.ng"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-300 mb-1.5">
+              <label htmlFor="password" className="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wide">
                 Password
               </label>
               <div className="relative">
@@ -105,13 +111,13 @@ export default function AdminLoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-2.5 pr-12 rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition"
+                  className="w-full px-4 py-2.5 pr-12 rounded-xl bg-slate-950/90 border border-slate-700/80 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/60 transition text-sm"
                   placeholder="••••••••••••"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? (
@@ -131,15 +137,22 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 font-medium text-white shadow-lg shadow-blue-600/25 transition disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full mt-2 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 font-medium text-white text-sm shadow-lg shadow-blue-600/20 transition disabled:opacity-55 disabled:cursor-not-allowed"
             >
-              {loading ? 'Authenticating…' : 'Sign in'}
+              {loading ? (
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                  Signing in…
+                </span>
+              ) : (
+                'Sign in to portal'
+              )}
             </button>
           </form>
         </div>
 
-        <p className="text-center text-xs text-slate-500 mt-6">
-          Hama Enterprise Ng · All access attempts are logged
+        <p className="text-center text-[11px] text-slate-600 mt-6">
+          Hama Enterprise Ng · RC 8827959
         </p>
       </div>
     </main>
