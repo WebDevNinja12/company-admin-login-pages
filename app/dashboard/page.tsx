@@ -5,17 +5,17 @@ import Link from 'next/link';
 const projects = [
   {
     title: 'Logistics',
-    description: 'Shipments, vehicles, rentals, payments & customers.',
+    description: 'Full Hama Logistics admin — shipments, vehicles, rentals, payments & more.',
     href: '/dashboard/logistics',
     color: 'from-orange-500 to-amber-600',
-    badge: 'Inside',
+    badge: 'Full panel',
   },
   {
     title: 'Construction',
     description: 'Full Hama Construction admin — clients, payments, tools, QR, reports.',
     href: '/dashboard/construction',
     color: 'from-yellow-500 to-orange-600',
-    badge: 'Reconnect',
+    badge: 'Full panel',
   },
   {
     title: 'Finance App',
@@ -39,7 +39,7 @@ export default function AdminDashboard() {
       <div className="mb-8">
         <h2 className="text-xl font-semibold">Welcome back</h2>
         <p className="text-sm text-slate-400 mt-1">
-          Open Construction to reconnect the full admin panel.
+          Logistics and Construction open their full native admin panels via secure SSO.
         </p>
       </div>
 

@@ -32,7 +32,12 @@ export async function middleware(request: NextRequest) {
     return new NextResponse('403 Access Denied: Unauthorized Device', { status: 403 });
   }
 
-  if (pathname.startsWith('/dashboard') || pathname.startsWith('/api/construction')) {
+  const needsAdmin =
+    pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/api/construction') ||
+    pathname.startsWith('/api/logistics');
+
+  if (needsAdmin) {
     const sessionToken = request.cookies.get('admin_session')?.value;
     if (!sessionToken) {
       return NextResponse.redirect(new URL('/', request.url));
