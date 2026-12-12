@@ -14,6 +14,7 @@ const mainNav = [
   { href: '/dashboard/finance', label: 'Finance' },
   { href: '/dashboard/store', label: 'Store' },
   { href: '/dashboard/documents', label: 'Documents' },
+  { href: '/dashboard/support', label: 'Support' },
 ];
 
 export default function DashboardLayout({
@@ -24,13 +25,13 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const router = useRouter();
 
-  // SSO entry routes: no chrome (full native apps)
   const isSsoEntry =
     pathname.startsWith('/dashboard/construction') ||
     pathname.startsWith('/dashboard/logistics') ||
     pathname.startsWith('/dashboard/finance') ||
     pathname.startsWith('/dashboard/store') ||
-    pathname.startsWith('/dashboard/documents');
+    pathname.startsWith('/dashboard/documents') ||
+    pathname.startsWith('/dashboard/support');
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -90,7 +91,6 @@ export default function DashboardLayout({
           </button>
         </div>
 
-        {/* Mobile module strip */}
         <div className="md:hidden border-t border-slate-800/60 px-3 py-2 flex gap-1 overflow-x-auto">
           {mainNav.map((item) => {
             const active = item.exact
@@ -100,8 +100,7 @@ export default function DashboardLayout({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap ${
-                  active ? 'bg-slate-800 text-white' : 'text-slate-400'
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap ${\                  active ? 'bg-slate-800 text-white' : 'text-slate-400'
                 }`}
               >
                 {item.label}
