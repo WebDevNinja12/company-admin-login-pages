@@ -15,6 +15,7 @@ const mainNav = [
   { href: '/dashboard/store', label: 'Store' },
   { href: '/dashboard/documents', label: 'Documents' },
   { href: '/dashboard/support', label: 'Support' },
+  { href: '/dashboard/hr', label: 'HR' },
 ];
 
 export default function DashboardLayout({
@@ -31,7 +32,8 @@ export default function DashboardLayout({
     pathname.startsWith('/dashboard/finance') ||
     pathname.startsWith('/dashboard/store') ||
     pathname.startsWith('/dashboard/documents') ||
-    pathname.startsWith('/dashboard/support');
+    pathname.startsWith('/dashboard/support') ||
+    pathname.startsWith('/dashboard/hr');
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -100,7 +102,8 @@ export default function DashboardLayout({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap ${\                  active ? 'bg-slate-800 text-white' : 'text-slate-400'
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap ${
+                  active ? 'bg-slate-800 text-white' : 'text-slate-400'
                 }`}
               >
                 {item.label}
