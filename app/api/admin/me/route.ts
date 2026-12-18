@@ -1,33 +1,36 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { jwtVerify } from 'jose';
+import { getRequestSession, isSuper } from '@/lib/auth-session';
 import { getGlobalLocks, isLocked } from '@/lib/locks-store';
 import { MODULES } from '@/lib/modules';
-
-const secretKey = new TextEncoder().encode(process.env.JWT_SECRET);
+import { TASKS } from '@/lib/tasks';
 
 export async function GET(request: NextRequest) {
-  const token = request.cookies.get('admin_session')?.value;
-  if (!token) {
+  const session = await getRequestSession(request);
+  if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  try {
-    const { payload } = await jwtVerify(token, secretKey);
-    if (payload.role !== 'admin') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const locks = await getGlobalLocks();
-    return NextResponse.json({
-      email: payload.email || process.env.ADMIN_EMAIL || null,
-      role: 'admin',
-      locks,
-      modules: MODULES.map((m) => ({
-        id: m.id,
-        title: m.title,
-        locked: isLocked(locks, m.id),
-      })),
-    });
-  } catch {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+
+  const locks = await getGlobalLocks();
+  const superUser = isSuper(session);
+
+  return NextResponse.json({
+    email: session.email,
+    name: session.name,
+    role: session.role,
+    staffId: session.staffId || null,
+    mustChangePassword: !!session.mustChangePassword,
+    permissions: superUser
+      ? Object.fromEntries(TASKS.map((t) => [t.id, 'ACT']))
+      : session.permissions,
+    maxPaymentApprove: session.maxPaymentApprove ?? null,
+    isSuperAdmin: superUser,
+    locks,
+    modules: MODULES.map((m) => ({
+      id: m.id,
+      title: m.title,
+      locked: isLocked(locks, m.id),
+    })),
+    tasks: TASKS,
+  });
 }
