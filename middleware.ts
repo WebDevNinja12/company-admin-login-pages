@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
-import { LOCKS_COOKIE, isModuleLocked, readLocks } from '@/lib/portal-config';
 import { moduleFromPath } from '@/lib/modules';
 
 const secretKey = new TextEncoder().encode(process.env.JWT_SECRET);
@@ -9,6 +8,11 @@ const secretKey = new TextEncoder().encode(process.env.JWT_SECRET);
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get('host') || '';
+
+  // Public lock status for product apps (auth is inside the route)
+  if (pathname.startsWith('/api/locks/status')) {
+    return NextResponse.next();
+  }
 
   const allowedHost = process.env.ALLOWED_ADMIN_HOST;
   if (process.env.NODE_ENV === 'production' && allowedHost && host !== allowedHost) {
@@ -62,20 +66,36 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/', request.url));
     }
 
+    // Module path → settings if locked (edge cannot import server store; route handlers enforce too)
+    // Soft hint via cookie still works for UX; global store is source of truth in /api/admin/*
     if (!pathname.startsWith('/dashboard/settings') && !pathname.startsWith('/api/admin')) {
       const mod = moduleFromPath(pathname);
       if (mod) {
-        const locks = await readLocks(request.cookies.get(LOCKS_COOKIE)?.value);
-        if (isModuleLocked(locks, mod)) {
-          if (pathname.startsWith('/api/')) {
-            return NextResponse.json(
-              { error: 'This module is locked by an administrator', module: mod },
-              { status: 403 }
-            );
+        // Defer hard lock to SSO route handlers + product apps; cookie lock for fast UX
+        const lockCookie = request.cookies.get('portal_module_locks')?.value;
+        if (lockCookie) {
+          try {
+            const { payload } = await jwtVerify(lockCookie, secretKey);
+            const allLocked = !!payload.allLocked;
+            const modules = (payload.modules || {}) as Record<string, boolean>;
+            if (allLocked || modules[mod]) {
+              if (pathname.startsWith('/api/')) {
+                return NextResponse.json(
+                  {
+                    error:
+                      'This site is locked. No access for anyone, including site admins, until unlocked in Settings.',
+                    module: mod,
+                  },
+                  { status: 403 }
+                );
+              }
+              const url = new URL('/dashboard/settings', request.url);
+              url.searchParams.set('locked', mod);
+              return NextResponse.redirect(url);
+            }
+          } catch {
+            /* ignore bad cookie */
           }
-          const url = new URL('/dashboard/settings', request.url);
-          url.searchParams.set('locked', mod);
-          return NextResponse.redirect(url);
         }
       }
     }
