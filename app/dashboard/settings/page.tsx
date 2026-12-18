@@ -64,7 +64,9 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error(data.error || 'Update failed');
       setAllLocked(!!data.locks?.allLocked);
       setModules(data.modules || []);
-      setMsg('Lock settings saved');
+      setMsg(
+        'Lock settings saved. Locked sites refuse access for everyone, including that site\'s own admins.'
+      );
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Update failed');
     } finally {
@@ -119,8 +121,8 @@ export default function SettingsPage() {
 
       {lockedParam && (
         <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-          <strong className="capitalize">{lockedParam}</strong> is locked. Unlock it below to open it from the
-          portal.
+          <strong className="capitalize">{lockedParam}</strong> is locked. Unlock it below to allow access again
+          (including that site&apos;s own admins).
         </div>
       )}
 
@@ -140,7 +142,8 @@ export default function SettingsPage() {
           <div>
             <h3 className="font-semibold text-white">Site / module locks</h3>
             <p className="text-xs text-slate-500 mt-1">
-              Locked modules cannot be opened from this portal (SSO is blocked).
+              A locked site is closed to <span className="text-slate-300">everyone</span> — portal SSO and the
+              site&apos;s own admin login (HR, Support, GPS when connected).
             </p>
           </div>
           <button
@@ -266,7 +269,7 @@ export default function SettingsPage() {
             </Link>
           </li>
           <li className="text-slate-500 text-xs">
-            Device gate and JWT secrets are set only in Vercel Environment Variables (not editable here).
+            For multi-instance lock sync, set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN on the portal.
           </li>
         </ul>
       </section>
