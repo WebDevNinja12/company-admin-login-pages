@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
+import { LOCKS_COOKIE, isModuleLocked, readLocks } from '@/lib/portal-config';
+import { moduleFromPath } from '@/lib/modules';
 
 const secretKey = new TextEncoder().encode(process.env.JWT_SECRET);
 
@@ -41,7 +43,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/api/documents') ||
     pathname.startsWith('/api/support') ||
     pathname.startsWith('/api/hr') ||
-    pathname.startsWith('/api/gps');
+    pathname.startsWith('/api/gps') ||
+    pathname.startsWith('/api/admin');
 
   if (needsAdmin) {
     const sessionToken = request.cookies.get('admin_session')?.value;
@@ -55,6 +58,25 @@ export async function middleware(request: NextRequest) {
       }
     } catch {
       return NextResponse.redirect(new URL('/', request.url));
+    }
+
+    // Module locks (Settings stays reachable)
+    if (!pathname.startsWith('/dashboard/settings') && !pathname.startsWith('/api/admin')) {
+      const mod = moduleFromPath(pathname);
+      if (mod) {
+        const locks = await readLocks(request.cookies.get(LOCKS_COOKIE)?.value);
+        if (isModuleLocked(locks, mod)) {
+          if (pathname.startsWith('/api/')) {
+            return NextResponse.json(
+              { error: 'This module is locked by an administrator', module: mod },
+              { status: 403 }
+            );
+          }
+          const url = new URL('/dashboard/settings', request.url);
+          url.searchParams.set('locked', mod);
+          return NextResponse.redirect(url);
+        }
+      }
     }
   }
 

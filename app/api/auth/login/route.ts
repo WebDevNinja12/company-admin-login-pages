@@ -2,14 +2,13 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { SignJWT } from 'jose';
 import bcrypt from 'bcryptjs';
+import { PASSWORD_COOKIE, readPasswordOverride } from '@/lib/portal-config';
 
 const secretKey = new TextEncoder().encode(process.env.JWT_SECRET);
 
-// Simple in-memory rate limiter (per IP)
-// For multi-instance / high traffic, replace with Upstash Redis
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 const MAX_ATTEMPTS = 5;
-const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const WINDOW_MS = 15 * 60 * 1000;
 
 function getClientIp(request: NextRequest): string {
   const forwarded = request.headers.get('x-forwarded-for');
@@ -52,25 +51,24 @@ export async function POST(request: NextRequest) {
     }
 
     const adminEmail = process.env.ADMIN_EMAIL;
-    const passwordHash = process.env.ADMIN_PASSWORD_HASH;
+    const envHash = process.env.ADMIN_PASSWORD_HASH;
+    const overrideHash = await readPasswordOverride(
+      request.cookies.get(PASSWORD_COOKIE)?.value
+    );
+    const passwordHash = overrideHash || envHash;
 
     if (!adminEmail || !passwordHash) {
       console.error('Missing ADMIN_EMAIL or ADMIN_PASSWORD_HASH environment variables');
       return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
     }
 
-    // Constant-time email comparison is not critical here, but we still check hash first
     const emailMatches = email.toLowerCase() === adminEmail.toLowerCase();
     const passwordMatches = await bcrypt.compare(password, passwordHash);
 
     if (!emailMatches || !passwordMatches) {
-      return NextResponse.json(
-        { error: 'Invalid admin credentials' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Invalid admin credentials' }, { status: 401 });
     }
 
-    // Success – create signed Admin JWT
     const token = await new SignJWT({ email: adminEmail, role: 'admin' })
       .setProtectedHeader({ alg: 'HS256' })
       .setIssuedAt()
@@ -84,7 +82,7 @@ export async function POST(request: NextRequest) {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
       path: '/',
-      maxAge: 60 * 60 * 8, // 8 hours
+      maxAge: 60 * 60 * 8,
     });
 
     return response;

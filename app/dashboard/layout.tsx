@@ -17,6 +17,7 @@ const mainNav = [
   { href: '/dashboard/support', label: 'Support' },
   { href: '/dashboard/hr', label: 'HR' },
   { href: '/dashboard/gps', label: 'GPS' },
+  { href: '/dashboard/settings', label: 'Settings' },
 ];
 
 export default function DashboardLayout({
@@ -66,7 +67,7 @@ export default function DashboardLayout({
             </div>
           </div>
 
-          <nav className="hidden md:flex items-center gap-0.5 overflow-x-auto">
+          <nav className="hidden lg:flex items-center gap-0.5 overflow-x-auto">
             {mainNav.map((item) => {
               const active = item.exact
                 ? pathname === item.href
@@ -75,7 +76,7 @@ export default function DashboardLayout({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                     active
                       ? 'bg-slate-800 text-white'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
@@ -95,7 +96,7 @@ export default function DashboardLayout({
           </button>
         </div>
 
-        <div className="md:hidden border-t border-slate-800/60 px-3 py-2 flex gap-1 overflow-x-auto">
+        <div className="lg:hidden border-t border-slate-800/60 px-3 py-2 flex gap-1 overflow-x-auto">
           {mainNav.map((item) => {
             const active = item.exact
               ? pathname === item.href

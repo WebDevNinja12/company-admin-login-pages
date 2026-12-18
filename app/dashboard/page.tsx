@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 const projects = [
   {
+    id: 'logistics',
     title: 'Logistics',
     description: 'Shipments, vehicles, rentals, rides and payments.',
     href: '/dashboard/logistics',
@@ -14,6 +16,7 @@ const projects = [
     ),
   },
   {
+    id: 'construction',
     title: 'Construction',
     description: 'Clients, payments, tools, workers and site QR.',
     href: '/dashboard/construction',
@@ -24,6 +27,7 @@ const projects = [
     ),
   },
   {
+    id: 'finance',
     title: 'Finance',
     description: 'Company value, transactions, products and sectors.',
     href: '/dashboard/finance',
@@ -34,6 +38,7 @@ const projects = [
     ),
   },
   {
+    id: 'store',
     title: 'Enterprise Store',
     description: 'Products, orders, gallery and store settings.',
     href: '/dashboard/store',
@@ -44,6 +49,7 @@ const projects = [
     ),
   },
   {
+    id: 'documents',
     title: 'Document System',
     description: 'Quotes, invoices, receipts, customers and reports.',
     href: '/dashboard/documents',
@@ -54,6 +60,7 @@ const projects = [
     ),
   },
   {
+    id: 'support',
     title: 'Support Chat',
     description: 'Live chat staff dashboard — chats, bot, call-backs.',
     href: '/dashboard/support',
@@ -64,6 +71,7 @@ const projects = [
     ),
   },
   {
+    id: 'hr',
     title: 'HR',
     description: 'Employees, payroll, leave, attendance and recruitment.',
     href: '/dashboard/hr',
@@ -74,18 +82,35 @@ const projects = [
     ),
   },
   {
+    id: 'gps',
     title: 'GPS / Nav',
     description: 'Live device tracking, geofences, trips and alerts.',
     href: '/dashboard/gps',
     color: 'from-rose-500 to-pink-600',
     ring: 'group-hover:ring-rose-500/30',
     icon: (
-      <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+      <>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+      </>
     ),
   },
 ];
 
 export default function AdminDashboard() {
+  const [lockedMap, setLockedMap] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    fetch('/api/admin/me')
+      .then((r) => r.json())
+      .then((data) => {
+        const map: Record<string, boolean> = {};
+        for (const m of data.modules || []) map[m.id] = !!m.locked;
+        setLockedMap(map);
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
       <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
@@ -93,42 +118,59 @@ export default function AdminDashboard() {
           <p className="text-xs font-medium text-blue-400/90 uppercase tracking-wider mb-1">Overview</p>
           <h2 className="text-2xl font-semibold tracking-tight text-white">Business modules</h2>
           <p className="text-sm text-slate-400 mt-1.5 max-w-xl">
-            Open any app with one click. You stay signed in through secure SSO — no separate login.
+            Open any app with one click. Locked modules are blocked until you unlock them in Settings.
           </p>
         </div>
-        <div className="text-xs text-slate-500 sm:text-right">
+        <div className="flex items-center gap-2 text-xs">
+          <Link
+            href="/dashboard/settings"
+            className="inline-flex items-center gap-1.5 rounded-full bg-slate-800 text-slate-300 px-3 py-1.5 border border-slate-700 hover:bg-slate-700 transition"
+          >
+            Settings
+          </Link>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 text-emerald-400 px-2.5 py-1 border border-emerald-500/20">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            {projects.length} modules connected
+            {projects.length} modules
           </span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {projects.map((project) => (
-          <Link
-            key={project.title}
-            href={project.href}
-            className={`group card-hover relative text-left p-5 rounded-2xl bg-slate-900/60 border border-slate-800/90 ring-1 ring-transparent ${project.ring} block`}
-          >
-            <div className="flex items-start justify-between gap-3 mb-4">
-              <div
-                className={`w-11 h-11 rounded-xl bg-gradient-to-br ${project.color} flex items-center justify-center shadow-lg shrink-0`}
-              >
-                <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  {project.icon}
-                </svg>
+        {projects.map((project) => {
+          const locked = !!lockedMap[project.id];
+          return (
+            <Link
+              key={project.title}
+              href={locked ? '/dashboard/settings?locked=' + project.id : project.href}
+              className={`group card-hover relative text-left p-5 rounded-2xl bg-slate-900/60 border border-slate-800/90 ring-1 ring-transparent ${project.ring} block ${
+                locked ? 'opacity-70' : ''
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div
+                  className={`w-11 h-11 rounded-xl bg-gradient-to-br ${project.color} flex items-center justify-center shadow-lg shrink-0`}
+                >
+                  <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                    {project.icon}
+                  </svg>
+                </div>
+                <span
+                  className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${
+                    locked
+                      ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                      : 'bg-slate-800 text-slate-400 border-slate-700/50 group-hover:text-slate-300'
+                  }`}
+                >
+                  {locked ? 'Locked' : 'Open →'}
+                </span>
               </div>
-              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700/50 group-hover:text-slate-300 transition">
-                Open →
-              </span>
-            </div>
-            <h3 className="font-semibold text-slate-100 group-hover:text-white transition">{project.title}</h3>
-            <p className="text-sm text-slate-500 mt-1.5 leading-relaxed group-hover:text-slate-400 transition">
-              {project.description}
-            </p>
-          </Link>
-        ))}
+              <h3 className="font-semibold text-slate-100 group-hover:text-white transition">{project.title}</h3>
+              <p className="text-sm text-slate-500 mt-1.5 leading-relaxed group-hover:text-slate-400 transition">
+                {project.description}
+              </p>
+            </Link>
+          );
+        })}
       </div>
 
       <p className="mt-10 text-center text-[11px] text-slate-600">
