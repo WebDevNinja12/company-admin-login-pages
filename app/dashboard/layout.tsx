@@ -9,6 +9,8 @@ const LOGO_URL =
 
 const mainNav = [
   { href: '/dashboard', label: 'Overview', exact: true },
+  { href: '/dashboard/website', label: 'Website' },
+  { href: '/dashboard/staff', label: 'Staff' },
   { href: '/dashboard/logistics', label: 'Logistics' },
   { href: '/dashboard/construction', label: 'Construction' },
   { href: '/dashboard/finance', label: 'Finance' },
@@ -36,7 +38,8 @@ export default function DashboardLayout({
     pathname.startsWith('/dashboard/documents') ||
     pathname.startsWith('/dashboard/support') ||
     pathname.startsWith('/dashboard/hr') ||
-    pathname.startsWith('/dashboard/gps');
+    pathname.startsWith('/dashboard/gps') ||
+    pathname.startsWith('/dashboard/website');
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -67,7 +70,7 @@ export default function DashboardLayout({
             </div>
           </div>
 
-          <nav className="hidden lg:flex items-center gap-0.5 overflow-x-auto">
+          <nav className="hidden xl:flex items-center gap-0.5 overflow-x-auto">
             {mainNav.map((item) => {
               const active = item.exact
                 ? pathname === item.href
@@ -76,7 +79,7 @@ export default function DashboardLayout({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
+                  className={`px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition ${
                     active
                       ? 'bg-slate-800 text-white'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
@@ -96,7 +99,7 @@ export default function DashboardLayout({
           </button>
         </div>
 
-        <div className="lg:hidden border-t border-slate-800/60 px-3 py-2 flex gap-1 overflow-x-auto">
+        <div className="xl:hidden border-t border-slate-800/60 px-3 py-2 flex gap-1 overflow-x-auto">
           {mainNav.map((item) => {
             const active = item.exact
               ? pathname === item.href

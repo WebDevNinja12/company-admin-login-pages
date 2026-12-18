@@ -44,6 +44,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/api/support') ||
     pathname.startsWith('/api/hr') ||
     pathname.startsWith('/api/gps') ||
+    pathname.startsWith('/api/website') ||
+    pathname.startsWith('/api/staff') ||
     pathname.startsWith('/api/admin');
 
   if (needsAdmin) {
@@ -60,7 +62,6 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/', request.url));
     }
 
-    // Module locks (Settings stays reachable)
     if (!pathname.startsWith('/dashboard/settings') && !pathname.startsWith('/api/admin')) {
       const mod = moduleFromPath(pathname);
       if (mod) {

@@ -1,4 +1,5 @@
 export type ModuleId =
+  | 'website'
   | 'logistics'
   | 'construction'
   | 'finance'
@@ -6,7 +7,8 @@ export type ModuleId =
   | 'documents'
   | 'support'
   | 'hr'
-  | 'gps';
+  | 'gps'
+  | 'staff';
 
 export const MODULES: {
   id: ModuleId;
@@ -14,7 +16,17 @@ export const MODULES: {
   description: string;
   href: string;
   apiPrefix: string;
+  /** External public site — no SSO */
+  external?: boolean;
 }[] = [
+  {
+    id: 'website',
+    title: 'Main Website',
+    description: 'Public company site — home, services, gallery, contact.',
+    href: '/dashboard/website',
+    apiPrefix: '/api/website',
+    external: true,
+  },
   {
     id: 'logistics',
     title: 'Logistics',
@@ -70,6 +82,13 @@ export const MODULES: {
     description: 'Live device tracking, geofences, trips and alerts.',
     href: '/dashboard/gps',
     apiPrefix: '/api/gps',
+  },
+  {
+    id: 'staff',
+    title: 'Staff Users',
+    description: 'Manage company staff access (not clients/customers).',
+    href: '/dashboard/staff',
+    apiPrefix: '/api/staff',
   },
 ];
 
