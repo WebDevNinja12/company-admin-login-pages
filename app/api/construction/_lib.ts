@@ -96,9 +96,10 @@ export async function proxyRequest(
     }
   }
 
-  // Payment amount limit for staff ACT
+  // Payment amount limit for staff ACT (need is object, not "super")
   if (
     need &&
+    need !== 'super' &&
     need.task === 'payments' &&
     need.level === 'ACT' &&
     method.toUpperCase() === 'PATCH' &&
