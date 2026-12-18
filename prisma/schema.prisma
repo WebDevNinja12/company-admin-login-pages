@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Staff {
+  id                   String   @id @default(cuid())
+  fullName             String
+  email                String   @unique
+  phone                String?
+  passwordHash         String
+  status               String   @default("ACTIVE") // ACTIVE | SUSPENDED | REMOVED
+  mustChangePassword   Boolean  @default(true)
+  maxPaymentApprove    Float?
+  totpSecret           String?
+  totpEnabled          Boolean  @default(false)
+  failedLoginCount     Int      @default(0)
+  lockedUntil          DateTime?
+  lastLoginAt          DateTime?
+  lastLoginIp          String?
+  lastLoginUserAgent   String?
+  sessionVersion       Int      @default(1)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  createdBy            String?
+
+  permissions StaffPermission[]
+  activity    StaffActivityLog[]
+  sessions    StaffSession[]
+}
+
+model StaffPermission {
+  id     String @id @default(cuid())
+  staffId String
+  task   String // payments | documents | clients | ...
+  level  String // VIEW | ACT
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, task])
+  @@index([staffId])
+}
+
+model StaffActivityLog {
+  id         String   @id @default(cuid())
+  staffId    String?
+  staffName  String?
+  staffEmail String?
+  action     String
+  task       String?
+  entity     String?
+  entityId   String?
+  before     String?  // JSON
+  after      String?  // JSON
+  ip         String?
+  userAgent  String?
+  success    Boolean  @default(true)
+  message    String?
+  createdAt  DateTime @default(now())
+
+  staff Staff? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([staffId, createdAt])
+  @@index([action, createdAt])
+  @@index([createdAt])
+}
+
+model StaffSession {
+  id        String   @id @default(cuid())
+  staffId   String
+  tokenJti  String   @unique
+  userAgent String?
+  ip        String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
+}
