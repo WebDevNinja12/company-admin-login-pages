@@ -7,7 +7,7 @@ type Props = {
   title: string;
   subtitle: string;
   href: string;
-  accent: 'orange' | 'amber' | 'emerald' | 'sky' | 'violet' | 'teal' | 'indigo';
+  accent: 'orange' | 'amber' | 'emerald' | 'sky' | 'violet' | 'teal' | 'indigo' | 'rose';
 };
 
 const accentMap = {
@@ -38,6 +38,10 @@ const accentMap = {
   indigo: {
     spin: 'border-indigo-500',
     btn: 'bg-indigo-500 hover:bg-indigo-400 text-white',
+  },
+  rose: {
+    spin: 'border-rose-500',
+    btn: 'bg-rose-500 hover:bg-rose-400 text-white',
   },
 };
 

@@ -16,6 +16,7 @@ const mainNav = [
   { href: '/dashboard/documents', label: 'Documents' },
   { href: '/dashboard/support', label: 'Support' },
   { href: '/dashboard/hr', label: 'HR' },
+  { href: '/dashboard/gps', label: 'GPS' },
 ];
 
 export default function DashboardLayout({
@@ -33,7 +34,8 @@ export default function DashboardLayout({
     pathname.startsWith('/dashboard/store') ||
     pathname.startsWith('/dashboard/documents') ||
     pathname.startsWith('/dashboard/support') ||
-    pathname.startsWith('/dashboard/hr');
+    pathname.startsWith('/dashboard/hr') ||
+    pathname.startsWith('/dashboard/gps');
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
