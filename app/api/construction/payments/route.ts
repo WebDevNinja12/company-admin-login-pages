@@ -1,11 +1,12 @@
+import type { NextRequest } from 'next/server';
 import { proxyGet, proxyRequest } from '../_lib';
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  return proxyGet('/api/admin/payments', searchParams);
+  return proxyGet(request, '/api/admin/payments', searchParams);
 }
 
-export async function PATCH(request: Request) {
+export async function PATCH(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  return proxyRequest('PATCH', '/api/admin/payments', { body });
+  return proxyRequest(request, 'PATCH', '/api/admin/payments', { body });
 }

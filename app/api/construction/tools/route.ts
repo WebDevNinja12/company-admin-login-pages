@@ -1,21 +1,17 @@
+import type { NextRequest } from 'next/server';
 import { proxyGet, proxyRequest } from '../_lib';
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  return proxyGet('/api/admin/tools', searchParams);
+  return proxyGet(request, '/api/admin/tools', searchParams);
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  return proxyRequest('POST', '/api/admin/tools', { body });
+  return proxyRequest(request, 'POST', '/api/admin/tools', { body });
 }
 
-export async function PATCH(request: Request) {
+export async function PATCH(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  return proxyRequest('PATCH', '/api/admin/tools', { body });
-}
-
-export async function DELETE(request: Request) {
-  const { searchParams } = new URL(request.url);
-  return proxyRequest('DELETE', '/api/admin/tools', { searchParams });
+  return proxyRequest(request, 'PATCH', '/api/admin/tools', { body });
 }

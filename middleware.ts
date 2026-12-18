@@ -9,7 +9,6 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get('host') || '';
 
-  // Public lock status for product apps (auth is inside the route)
   if (pathname.startsWith('/api/locks/status')) {
     return NextResponse.next();
   }
@@ -50,28 +49,84 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/api/gps') ||
     pathname.startsWith('/api/website') ||
     pathname.startsWith('/api/staff') ||
-    pathname.startsWith('/api/admin');
+    pathname.startsWith('/api/admin') ||
+    pathname.startsWith('/api/auth/change-password');
 
   if (needsAdmin) {
     const sessionToken = request.cookies.get('admin_session')?.value;
     if (!sessionToken) {
+      if (pathname.startsWith('/api/')) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
       return NextResponse.redirect(new URL('/', request.url));
     }
     try {
       const { payload } = await jwtVerify(sessionToken, secretKey);
-      if (payload.role !== 'admin') {
+      const role = String(payload.role || '');
+      if (!['admin', 'super_admin', 'staff'].includes(role)) {
+        if (pathname.startsWith('/api/')) {
+          return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
         return NextResponse.redirect(new URL('/', request.url));
       }
+
+      // Force password change page for staff
+      if (
+        payload.mustChangePassword &&
+        role === 'staff' &&
+        !pathname.startsWith('/dashboard/change-password') &&
+        !pathname.startsWith('/api/auth/change-password') &&
+        !pathname.startsWith('/api/auth/logout') &&
+        !pathname.startsWith('/api/admin/me')
+      ) {
+        if (pathname.startsWith('/api/')) {
+          return NextResponse.json(
+            { error: 'Password change required', code: 'MUST_CHANGE_PASSWORD' },
+            { status: 403 }
+          );
+        }
+        return NextResponse.redirect(new URL('/dashboard/change-password', request.url));
+      }
+
+      // Staff cannot open Super Admin sections by URL
+      if (role === 'staff') {
+        const blocked =
+          pathname.startsWith('/dashboard/settings') ||
+          pathname.startsWith('/dashboard/staff') ||
+          pathname.startsWith('/api/staff') ||
+          pathname.startsWith('/api/admin/locks');
+        if (blocked && !pathname.startsWith('/api/staff/activity')) {
+          // activity allowed via task check in route; staff page blocked
+          if (pathname.startsWith('/dashboard/staff') || pathname.startsWith('/api/staff')) {
+            if (pathname.startsWith('/api/')) {
+              return NextResponse.json(
+                { error: 'You do not have access to this section' },
+                { status: 403 }
+              );
+            }
+            return NextResponse.redirect(new URL('/dashboard', request.url));
+          }
+          if (pathname.startsWith('/dashboard/settings') || pathname.startsWith('/api/admin/locks')) {
+            if (pathname.startsWith('/api/')) {
+              return NextResponse.json(
+                { error: 'You do not have access to this section' },
+                { status: 403 }
+              );
+            }
+            return NextResponse.redirect(new URL('/dashboard', request.url));
+          }
+        }
+      }
     } catch {
+      if (pathname.startsWith('/api/')) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
       return NextResponse.redirect(new URL('/', request.url));
     }
 
-    // Module path → settings if locked (edge cannot import server store; route handlers enforce too)
-    // Soft hint via cookie still works for UX; global store is source of truth in /api/admin/*
     if (!pathname.startsWith('/dashboard/settings') && !pathname.startsWith('/api/admin')) {
       const mod = moduleFromPath(pathname);
       if (mod) {
-        // Defer hard lock to SSO route handlers + product apps; cookie lock for fast UX
         const lockCookie = request.cookies.get('portal_module_locks')?.value;
         if (lockCookie) {
           try {
@@ -94,7 +149,7 @@ export async function middleware(request: NextRequest) {
               return NextResponse.redirect(url);
             }
           } catch {
-            /* ignore bad cookie */
+            /* ignore */
           }
         }
       }
