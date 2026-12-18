@@ -1,15 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
 type ModuleRow = { id: string; title: string; locked: boolean };
 
 export default function SettingsPage() {
-  const search = useSearchParams();
-  const lockedParam = search.get('locked');
-
+  const [lockedParam, setLockedParam] = useState<string | null>(null);
   const [modules, setModules] = useState<ModuleRow[]>([]);
   const [allLocked, setAllLocked] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
@@ -22,6 +19,15 @@ export default function SettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [newHash, setNewHash] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      setLockedParam(q.get('locked'));
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -113,7 +119,8 @@ export default function SettingsPage() {
 
       {lockedParam && (
         <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-          <strong className="capitalize">{lockedParam}</strong> is locked. Unlock it below to open it from the portal.
+          <strong className="capitalize">{lockedParam}</strong> is locked. Unlock it below to open it from the
+          portal.
         </div>
       )}
 
@@ -128,7 +135,6 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* Site locks */}
       <section className="rounded-2xl bg-slate-900/60 border border-slate-800/90 p-5 mb-6">
         <div className="flex items-start justify-between gap-4 mb-4">
           <div>
@@ -188,7 +194,6 @@ export default function SettingsPage() {
         </button>
       </section>
 
-      {/* Password */}
       <section className="rounded-2xl bg-slate-900/60 border border-slate-800/90 p-5 mb-6">
         <h3 className="font-semibold text-white mb-1">Change password</h3>
         <p className="text-xs text-slate-500 mb-4">
@@ -252,7 +257,6 @@ export default function SettingsPage() {
         )}
       </section>
 
-      {/* Quick links */}
       <section className="rounded-2xl bg-slate-900/60 border border-slate-800/90 p-5">
         <h3 className="font-semibold text-white mb-3">Quick links</h3>
         <ul className="space-y-2 text-sm">
