@@ -3,23 +3,32 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
 
 const LOGO_URL =
   'https://raw.githubusercontent.com/WebDevNinja12/company-admin-login-pages/main/logo.png';
 
-const mainNav = [
+type Me = {
+  role?: string;
+  isSuperAdmin?: boolean;
+  name?: string;
+  permissions?: Record<string, string>;
+  mustChangePassword?: boolean;
+};
+
+const allNav = [
   { href: '/dashboard', label: 'Overview', exact: true },
-  { href: '/dashboard/website', label: 'Website' },
-  { href: '/dashboard/staff', label: 'Staff' },
-  { href: '/dashboard/logistics', label: 'Logistics' },
+  { href: '/dashboard/staff', label: 'Staff', superOnly: true },
+  { href: '/dashboard/website', label: 'Website', superOnly: true },
+  { href: '/dashboard/logistics', label: 'Logistics', superOnly: true },
   { href: '/dashboard/construction', label: 'Construction' },
-  { href: '/dashboard/finance', label: 'Finance' },
-  { href: '/dashboard/store', label: 'Store' },
-  { href: '/dashboard/documents', label: 'Documents' },
-  { href: '/dashboard/support', label: 'Support' },
-  { href: '/dashboard/hr', label: 'HR' },
-  { href: '/dashboard/gps', label: 'GPS' },
-  { href: '/dashboard/settings', label: 'Settings' },
+  { href: '/dashboard/finance', label: 'Finance', superOnly: true },
+  { href: '/dashboard/store', label: 'Store', superOnly: true },
+  { href: '/dashboard/documents', label: 'Documents', task: 'documents' },
+  { href: '/dashboard/support', label: 'Support', superOnly: true },
+  { href: '/dashboard/hr', label: 'HR', superOnly: true },
+  { href: '/dashboard/gps', label: 'GPS', superOnly: true },
+  { href: '/dashboard/settings', label: 'Settings', superOnly: true },
 ];
 
 export default function DashboardLayout({
@@ -29,6 +38,49 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [me, setMe] = useState<Me | null>(null);
+
+  useEffect(() => {
+    fetch('/api/admin/me')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.error) return;
+        setMe(d);
+        if (d.mustChangePassword && !pathname.startsWith('/dashboard/change-password')) {
+          router.replace('/dashboard/change-password');
+        }
+      })
+      .catch(() => null);
+  }, [pathname, router]);
+
+  const mainNav = useMemo(() => {
+    if (!me) return allNav.filter((n) => !n.superOnly);
+    if (me.isSuperAdmin) return allNav;
+    return allNav.filter((n) => {
+      if (n.superOnly) return false;
+      if (n.task) return !!me.permissions?.[n.task];
+      // Construction hub: show if any construction-related task
+      if (n.href === '/dashboard/construction') {
+        const keys = Object.keys(me.permissions || {});
+        return keys.some((k) =>
+          [
+            'payments',
+            'documents',
+            'clients',
+            'reservations',
+            'services',
+            'tools',
+            'workers',
+            'refunds',
+            'qr',
+            'reports',
+            'activity',
+          ].includes(k)
+        );
+      }
+      return true;
+    });
+  }, [me]);
 
   const isSsoEntry =
     pathname.startsWith('/dashboard/construction') ||
@@ -45,6 +97,10 @@ export default function DashboardLayout({
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/');
     router.refresh();
+  }
+
+  if (pathname.startsWith('/dashboard/change-password')) {
+    return <>{children}</>;
   }
 
   if (isSsoEntry) {
@@ -66,7 +122,9 @@ export default function DashboardLayout({
             />
             <div className="min-w-0">
               <p className="text-sm font-semibold tracking-tight truncate">Hama Admin</p>
-              <p className="text-[10px] text-slate-500 hidden sm:block">Enterprise portal</p>
+              <p className="text-[10px] text-slate-500 hidden sm:block">
+                {me?.isSuperAdmin ? 'Super Admin' : me?.name || 'Staff'}
+              </p>
             </div>
           </div>
 
