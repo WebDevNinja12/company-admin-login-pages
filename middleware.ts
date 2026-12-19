@@ -10,6 +10,7 @@ function isPwaPublicPath(pathname: string): boolean {
   if (pathname === '/manifest.webmanifest' || pathname === '/sw.js') return true;
   if (pathname === '/favicon.ico' || pathname === '/logo.png') return true;
   if (pathname.startsWith('/icons/')) return true;
+  if (pathname.startsWith('/api/pwa-icon')) return true;
   return false;
 }
 
@@ -100,30 +101,26 @@ export async function middleware(request: NextRequest) {
       }
 
       if (role === 'staff') {
-        const blocked =
-          pathname.startsWith('/dashboard/settings') ||
-          pathname.startsWith('/dashboard/staff') ||
-          pathname.startsWith('/api/staff') ||
-          pathname.startsWith('/api/admin/locks');
-        if (blocked && !pathname.startsWith('/api/staff/activity')) {
-          if (pathname.startsWith('/dashboard/staff') || pathname.startsWith('/api/staff')) {
-            if (pathname.startsWith('/api/')) {
-              return NextResponse.json(
-                { error: 'You do not have access to this section' },
-                { status: 403 }
-              );
-            }
-            return NextResponse.redirect(new URL('/dashboard', request.url));
+        if (
+          (pathname.startsWith('/dashboard/staff') || pathname.startsWith('/api/staff')) &&
+          !pathname.startsWith('/api/staff/activity')
+        ) {
+          if (pathname.startsWith('/api/')) {
+            return NextResponse.json(
+              { error: 'You do not have access to this section' },
+              { status: 403 }
+            );
           }
-          if (pathname.startsWith('/dashboard/settings') || pathname.startsWith('/api/admin/locks')) {
-            if (pathname.startsWith('/api/')) {
-              return NextResponse.json(
-                { error: 'You do not have access to this section' },
-                { status: 403 }
-              );
-            }
-            return NextResponse.redirect(new URL('/dashboard', request.url));
+          return NextResponse.redirect(new URL('/dashboard', request.url));
+        }
+        if (pathname.startsWith('/dashboard/settings') || pathname.startsWith('/api/admin/locks')) {
+          if (pathname.startsWith('/api/')) {
+            return NextResponse.json(
+              { error: 'You do not have access to this section' },
+              { status: 403 }
+            );
           }
+          return NextResponse.redirect(new URL('/dashboard', request.url));
         }
       }
     } catch {
