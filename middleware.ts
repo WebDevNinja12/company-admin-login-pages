@@ -5,9 +5,21 @@ import { moduleFromPath } from '@/lib/modules';
 
 const secretKey = new TextEncoder().encode(process.env.JWT_SECRET);
 
+/** Public paths required for installable PWA (must not require device cookie) */
+function isPwaPublicPath(pathname: string): boolean {
+  if (pathname === '/manifest.webmanifest' || pathname === '/sw.js') return true;
+  if (pathname === '/favicon.ico' || pathname === '/logo.png') return true;
+  if (pathname.startsWith('/icons/')) return true;
+  return false;
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get('host') || '';
+
+  if (isPwaPublicPath(pathname)) {
+    return NextResponse.next();
+  }
 
   if (pathname.startsWith('/api/locks/status')) {
     return NextResponse.next();
@@ -70,7 +82,6 @@ export async function middleware(request: NextRequest) {
         return NextResponse.redirect(new URL('/', request.url));
       }
 
-      // Force password change page for staff
       if (
         payload.mustChangePassword &&
         role === 'staff' &&
@@ -88,7 +99,6 @@ export async function middleware(request: NextRequest) {
         return NextResponse.redirect(new URL('/dashboard/change-password', request.url));
       }
 
-      // Staff cannot open Super Admin sections by URL
       if (role === 'staff') {
         const blocked =
           pathname.startsWith('/dashboard/settings') ||
@@ -96,7 +106,6 @@ export async function middleware(request: NextRequest) {
           pathname.startsWith('/api/staff') ||
           pathname.startsWith('/api/admin/locks');
         if (blocked && !pathname.startsWith('/api/staff/activity')) {
-          // activity allowed via task check in route; staff page blocked
           if (pathname.startsWith('/dashboard/staff') || pathname.startsWith('/api/staff')) {
             if (pathname.startsWith('/api/')) {
               return NextResponse.json(
@@ -160,5 +169,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|logo.png).*)',
+  ],
 };
