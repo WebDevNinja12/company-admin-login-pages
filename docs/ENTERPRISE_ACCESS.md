@@ -1,35 +1,24 @@
-# Enterprise staff & access (Company Admin)
+# Enterprise staff under Company Admin
 
-## Web app (not Play/App Store)
-Staff install **Hama Admin** from the website (PWA): browser → Install / Add to Home Screen. No store required.
+## Web app (no Play Store required)
 
-## Source of staff data
-| System | Role |
-|--------|------|
-| **HR** | Master people record (division, job, employment) |
-| Sector apps | Local admin/agent accounts |
-| **Company Admin portal** | Orchestrator: directory view + **revoke everywhere** + optional portal task accounts |
+Open the portal in **Chrome (Android)** or **Safari (iPhone)** → **Install app** / **Add to Home Screen**.
+Same site, full screen, works offline for shell pages. Store listing is optional later.
 
-## Super Admin powers
-- View aggregated directory: `GET /api/enterprise/directory`
-- Revoke/reactivate by email across portal + HR + configured sectors: `POST /api/enterprise/revoke`
-- Can revoke sector admins and HR users (service key on HR)
+## Who controls access
 
-## Env on portal
-```
-ADMIN_SERVICE_KEY=...
-HR_API_URL=https://...
-LOGISTICS_API_URL=...
-CONSTRUCTION_API_URL=...
-FINANCE_API_URL=...
-STORE_API_URL=...
-DOCUMENTS_API_URL=...
-SUPPORT_API_URL=...
-GPS_API_URL=...
-```
+| Actor | Can |
+|-------|-----|
+| **Company Admin (Super)** | See all staff from HR + sectors. **Revoke all** access for anyone — sector admins, Document, GPS, **and HR itself**. Reactivate. Lock modules. |
+| **HR** | Day-to-day employment, Task Access, deactivate HR accounts (own app). |
+| **Sector admins** | Only their product — until Super revokes them. |
 
-Same `ADMIN_SERVICE_KEY` on HR (required). Optional list/revoke routes on other apps when ready.
+## Wire-up
 
-## HR endpoints
-- `GET /api/enterprise/users` — list (service key)
-- `POST /api/enterprise/users` — `{ email, action: "REVOKE" | "REACTIVATE" }`
+1. Same `ADMIN_SERVICE_KEY` on portal + every product.
+2. Portal env URLs: `HR_API_URL`, `LOGISTICS_API_URL`, … (see `.env.example`).
+3. HR exposes `GET/POST /api/enterprise/users`.
+4. Sectors expose `GET .../enterprise/users` and `POST .../enterprise/revoke`.
+5. Dashboard → **Staff** → **All systems** → **Revoke all**.
+
+Revoke sets HR `isActive=false`, deletes sessions, suspends portal staff, and calls each sector revoke endpoint.
