@@ -42,21 +42,21 @@ export async function POST(request: NextRequest) {
   const only = body.sources?.length ? new Set(body.sources) : null;
   const outcomes: { source: string; ok: boolean; detail?: string }[] = [];
 
-  // 1) Portal-local staff row
+  // 1) Portal-local Staff row (Prisma model: Staff)
   const db = getPrisma();
   if (db) {
     try {
-      const staff = await db.staffUser.findFirst({ where: { email } });
+      const staff = await db.staff.findFirst({ where: { email } });
       if (staff) {
         if (action === 'REVOKE') {
-          await db.staffUser.update({
+          await db.staff.update({
             where: { id: staff.id },
-            data: { status: 'SUSPENDED' },
+            data: { status: 'SUSPENDED', sessionVersion: { increment: 1 } },
           });
         } else {
-          await db.staffUser.update({
+          await db.staff.update({
             where: { id: staff.id },
-            data: { status: 'ACTIVE' },
+            data: { status: 'ACTIVE', failedLoginCount: 0, lockedUntil: null },
           });
         }
         outcomes.push({ source: 'portal', ok: true, detail: staff.id });
