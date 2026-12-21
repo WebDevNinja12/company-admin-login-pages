@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireSuper } from '@/lib/auth-session';
+import { requireSuper, getRequestSession, isSuper } from '@/lib/auth-session';
 import { SECTOR_SOURCES, sourceBaseUrl } from '@/lib/enterprise-sources';
 
 export const dynamic = 'force-dynamic';
@@ -9,8 +9,22 @@ export const dynamic = 'force-dynamic';
  * Source of truth is HR / sectors — not portal-local staff only.
  */
 export async function GET(request: NextRequest) {
-  const auth = await requireSuper(request);
-  if ('error' in auth) return auth.error;
+  const session = await getRequestSession(request);
+  if (!session) {
+    return NextResponse.json(
+      { error: 'Unauthorized — sign in as Super Admin' },
+      { status: 401 }
+    );
+  }
+  if (!isSuper(session)) {
+    return NextResponse.json(
+      {
+        error:
+          'Super Admin only — portal staff accounts cannot open the enterprise directory',
+      },
+      { status: 403 }
+    );
+  }
 
   const key = process.env.ADMIN_SERVICE_KEY || '';
   const results: {
@@ -29,9 +43,7 @@ export async function GET(request: NextRequest) {
         source: src.id,
         label: src.label,
         ok: false,
-        error: !base
-          ? `${src.envUrl} not set on portal`
-          : 'no list path configured',
+        error: !base ? `${src.envUrl} not set on portal` : 'no list path',
         users: [],
       });
       continue;
@@ -57,9 +69,9 @@ export async function GET(request: NextRequest) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const msg =
-          (typeof data === 'object' && data && 'error' in data
-            ? String((data as { error: string }).error)
-            : '') || res.statusText || `HTTP ${res.status}`;
+          (typeof data.error === 'string' && data.error) ||
+          res.statusText ||
+          'request failed';
         results.push({
           source: src.id,
           label: src.label,
@@ -75,13 +87,7 @@ export async function GET(request: NextRequest) {
         : Array.isArray(data)
           ? data
           : [];
-      results.push({
-        source: src.id,
-        label: src.label,
-        ok: true,
-        status: res.status,
-        users,
-      });
+      results.push({ source: src.id, label: src.label, ok: true, status: res.status, users });
     } catch (e) {
       results.push({
         source: src.id,
@@ -142,8 +148,8 @@ export async function GET(request: NextRequest) {
     allRevoked: row.active.length > 0 && row.active.every((a) => !a),
   }));
 
-  const okSources = results.filter((r) => r.ok).length;
-  const failedSources = results.filter((r) => !r.ok);
+  const sourcesOk = results.filter((r) => r.ok).length;
+  const sourcesFailed = results.filter((r) => !r.ok).length;
 
   return NextResponse.json({
     sources: results.map(({ source, label, ok, error, status, users }) => ({
@@ -157,12 +163,11 @@ export async function GET(request: NextRequest) {
     directory,
     summary: {
       people: directory.length,
-      sourcesOk: okSources,
-      sourcesFailed: failedSources.length,
-      portalKeyConfigured: !!key,
-      hrConfigured: !!sourceBaseUrl('HR_API_URL'),
+      sourcesOk,
+      sourcesFailed,
+      portalKeyConfigured: Boolean(key && key.length >= 8),
+      hrConfigured: Boolean(sourceBaseUrl('HR_API_URL')),
     },
-    note:
-      'Staff master data lives in HR and sector apps. Portal only orchestrates access.',
+    note: 'Staff master data lives in HR and sector apps. Portal only orchestrates access.',
   });
 }
