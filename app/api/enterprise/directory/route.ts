@@ -18,6 +18,7 @@ export async function GET(request: NextRequest) {
     label: string;
     ok: boolean;
     error?: string;
+    status?: number;
     users: unknown[];
   }[] = [];
 
@@ -28,7 +29,9 @@ export async function GET(request: NextRequest) {
         source: src.id,
         label: src.label,
         ok: false,
-        error: !base ? `${src.envUrl} not set` : 'no list path',
+        error: !base
+          ? `${src.envUrl} not set on portal`
+          : 'no list path configured',
         users: [],
       });
       continue;
@@ -38,7 +41,7 @@ export async function GET(request: NextRequest) {
         source: src.id,
         label: src.label,
         ok: false,
-        error: 'ADMIN_SERVICE_KEY not set',
+        error: 'ADMIN_SERVICE_KEY not set on portal',
         users: [],
       });
       continue;
@@ -53,17 +56,32 @@ export async function GET(request: NextRequest) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        const msg =
+          (typeof data === 'object' && data && 'error' in data
+            ? String((data as { error: string }).error)
+            : '') || res.statusText || `HTTP ${res.status}`;
         results.push({
           source: src.id,
           label: src.label,
           ok: false,
-          error: data.error || res.statusText,
+          status: res.status,
+          error: `${res.status}: ${msg}`,
           users: [],
         });
         continue;
       }
-      const users = Array.isArray(data.users) ? data.users : Array.isArray(data) ? data : [];
-      results.push({ source: src.id, label: src.label, ok: true, users });
+      const users = Array.isArray(data.users)
+        ? data.users
+        : Array.isArray(data)
+          ? data
+          : [];
+      results.push({
+        source: src.id,
+        label: src.label,
+        ok: true,
+        status: res.status,
+        users,
+      });
     } catch (e) {
       results.push({
         source: src.id,
@@ -75,7 +93,6 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Flatten unique by email for UX table
   const byEmail = new Map<
     string,
     {
@@ -98,7 +115,8 @@ export async function GET(request: NextRequest) {
       if (!email) continue;
       const name = String(u.name || u.fullName || u.userId || email);
       const role = String(u.role || u.roleName || '');
-      const isActive = u.isActive !== false && u.status !== 'SUSPENDED' && u.status !== 'REMOVED';
+      const isActive =
+        u.isActive !== false && u.status !== 'SUSPENDED' && u.status !== 'REMOVED';
       const cur = byEmail.get(email) || {
         email,
         name,
@@ -124,15 +142,27 @@ export async function GET(request: NextRequest) {
     allRevoked: row.active.length > 0 && row.active.every((a) => !a),
   }));
 
+  const okSources = results.filter((r) => r.ok).length;
+  const failedSources = results.filter((r) => !r.ok);
+
   return NextResponse.json({
-    sources: results.map(({ source, label, ok, error, users }) => ({
+    sources: results.map(({ source, label, ok, error, status, users }) => ({
       source,
       label,
       ok,
       error,
+      status,
       count: users.length,
     })),
     directory,
-    note: 'Staff master data lives in HR and sector apps. Portal only orchestrates access.',
+    summary: {
+      people: directory.length,
+      sourcesOk: okSources,
+      sourcesFailed: failedSources.length,
+      portalKeyConfigured: !!key,
+      hrConfigured: !!sourceBaseUrl('HR_API_URL'),
+    },
+    note:
+      'Staff master data lives in HR and sector apps. Portal only orchestrates access.',
   });
 }

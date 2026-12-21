@@ -32,15 +32,23 @@ type SourceStat = {
   label: string;
   ok: boolean;
   error?: string;
+  status?: number;
   count: number;
 };
 
 export default function StaffManagePage() {
   const [tab, setTab] = useState<'enterprise' | 'portal'>('enterprise');
-  const [me, setMe] = useState<{ isSuperAdmin?: boolean } | null>(null);
+  const [me, setMe] = useState<{ isSuperAdmin?: boolean; role?: string } | null>(null);
   const [staff, setStaff] = useState<StaffRow[]>([]);
   const [directory, setDirectory] = useState<DirRow[]>([]);
   const [sources, setSources] = useState<SourceStat[]>([]);
+  const [summary, setSummary] = useState<{
+    people?: number;
+    sourcesOk?: number;
+    sourcesFailed?: number;
+    portalKeyConfigured?: boolean;
+    hrConfigured?: boolean;
+  } | null>(null);
   const [warning, setWarning] = useState('');
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -67,10 +75,21 @@ export default function StaffManagePage() {
 
   const loadEnterprise = useCallback(async () => {
     const res = await fetch('/api/enterprise/directory');
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Directory failed');
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      throw new Error('Session expired or not logged in — sign in again as Super Admin');
+    }
+    if (res.status === 403) {
+      throw new Error(
+        data.error || 'Super Admin only — staff task accounts cannot open this directory'
+      );
+    }
+    if (!res.ok) {
+      throw new Error(data.error || `Directory failed (${res.status})`);
+    }
     setDirectory(data.directory || []);
     setSources(data.sources || []);
+    setSummary(data.summary || null);
   }, []);
 
   const load = useCallback(async () => {
@@ -82,10 +101,13 @@ export default function StaffManagePage() {
       if (!meRes.ok) throw new Error(meData.error || 'Not allowed');
       setMe(meData);
       if (!meData.isSuperAdmin) {
-        setError('You do not have access to this section');
+        setError('Super Admin only — this page is not available to portal staff accounts');
         return;
       }
-      await Promise.all([loadPortal(), loadEnterprise().catch((e) => setError(e.message))]);
+      await Promise.all([
+        loadPortal(),
+        loadEnterprise().catch((e) => setError(e.message)),
+      ]);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     } finally {
@@ -227,7 +249,7 @@ export default function StaffManagePage() {
     return (
       <main className="max-w-6xl mx-auto px-4 py-10">
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 px-4 py-3 text-sm">
-          You do not have access to this section
+          Super Admin only — portal staff accounts cannot manage enterprise access.
         </div>
       </main>
     );
@@ -241,8 +263,7 @@ export default function StaffManagePage() {
           <h1 className="text-2xl font-semibold text-white mt-1">Enterprise staff access</h1>
           <p className="text-sm text-slate-400 mt-1 max-w-2xl">
             Staff identity comes from <strong className="text-slate-300">HR</strong> and each sector
-            app — not stored only here. Super Admin can revoke access everywhere, including sector
-            admins and HR. Install the portal from the web (PWA) — no Play Store required.
+            app. Super Admin can revoke access everywhere, including sector admins and HR.
           </p>
         </div>
         <div className="flex rounded-xl border border-slate-700 bg-slate-900/80 p-1 text-sm">
@@ -291,6 +312,14 @@ export default function StaffManagePage() {
 
       {tab === 'enterprise' && (
         <>
+          {summary && (
+            <p className="text-xs text-slate-500">
+              Portal key: {summary.portalKeyConfigured ? 'set' : 'MISSING'} · HR URL:{' '}
+              {summary.hrConfigured ? 'set' : 'MISSING'} · Sources OK {summary.sourcesOk}/{' '}
+              {(summary.sourcesOk || 0) + (summary.sourcesFailed || 0)} · People {summary.people}
+            </p>
+          )}
+
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {sources.map((s) => (
               <div
@@ -298,8 +327,9 @@ export default function StaffManagePage() {
                 className={`rounded-xl border px-3 py-2 text-xs ${
                   s.ok
                     ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-100'
-                    : 'border-slate-700 bg-slate-900/50 text-slate-400'
+                    : 'border-rose-500/30 bg-rose-500/5 text-rose-100'
                 }`}
+                title={s.error || ''}
               >
                 <p className="font-semibold text-slate-200">{s.label}</p>
                 <p className="mt-0.5">
@@ -319,7 +349,7 @@ export default function StaffManagePage() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => loadEnterprise()}
+              onClick={() => loadEnterprise().catch((e) => setError(e.message))}
               className="rounded-xl border border-slate-600 px-3 py-2 text-sm text-slate-200"
             >
               Refresh
@@ -346,8 +376,13 @@ export default function StaffManagePage() {
                   {filteredDir.length === 0 && (
                     <tr>
                       <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                        No users yet. Set HR_API_URL + ADMIN_SERVICE_KEY and deploy HR enterprise
-                        API.
+                        <p>No users in directory yet.</p>
+                        <p className="mt-2 text-xs max-w-lg mx-auto">
+                          Fix the red source cards above. Typical: set the same{' '}
+                          <code className="text-slate-400">ADMIN_SERVICE_KEY</code> on portal and HR,
+                          set <code className="text-slate-400">HR_API_URL</code> on the portal, redeploy
+                          HR so <code className="text-slate-400">/api/enterprise/users</code> exists.
+                        </p>
                       </td>
                     </tr>
                   )}
@@ -504,83 +539,58 @@ export default function StaffManagePage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2.5 text-sm font-medium disabled:opacity-50"
+                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
-                Create portal task account
+                Create portal staff
               </button>
             </form>
           </section>
 
           <section className="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden">
             <div className="px-5 py-3 border-b border-slate-800">
-              <h2 className="font-semibold text-white">Portal team</h2>
+              <h2 className="font-semibold text-white">Portal task staff</h2>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-xs uppercase text-slate-500 bg-slate-950/50">
-                  <tr>
-                    <th className="text-left px-4 py-3">Staff</th>
-                    <th className="text-left px-4 py-3">Tasks</th>
-                    <th className="text-left px-4 py-3">Status</th>
-                    <th className="text-left px-4 py-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/80">
-                  {staff.map((s) => (
-                    <tr key={s.id}>
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-slate-100">{s.fullName}</p>
-                        <p className="text-xs text-slate-500">{s.email}</p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {s.permissions.map((p) => (
-                            <span
-                              key={p.task}
-                              className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300"
-                            >
-                              {p.task}:{p.level}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-400">{s.status}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {s.status === 'ACTIVE' ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => act(s.id, 'SUSPEND')}
-                              className="text-xs px-2 py-1 rounded-lg bg-amber-500/15 text-amber-200"
-                            >
-                              Suspend
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => act(s.id, 'REACTIVATE')}
-                              className="text-xs px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-200"
-                            >
-                              Reactivate
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => enterpriseAct(s.email, 'REVOKE')}
-                            className="text-xs px-2 py-1 rounded-lg bg-rose-500/20 text-rose-200"
-                          >
-                            Revoke everywhere
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ul className="divide-y divide-slate-800">
+              {staff.length === 0 && (
+                <li className="px-5 py-6 text-sm text-slate-500">No portal task accounts yet.</li>
+              )}
+              {staff.map((s) => (
+                <li key={s.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm text-slate-100">{s.fullName}</p>
+                    <p className="text-xs text-slate-500">
+                      {s.email} · {s.status}
+                    </p>
+                  </div>
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => act(s.id, 'SUSPEND')}
+                      className="text-xs px-2 py-1 rounded bg-slate-800"
+                    >
+                      Suspend
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => act(s.id, 'REACTIVATE')}
+                      className="text-xs px-2 py-1 rounded bg-slate-800"
+                    >
+                      Reactivate
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => act(s.id, 'RESET_PASSWORD')}
+                      className="text-xs px-2 py-1 rounded bg-slate-800"
+                    >
+                      Reset PW
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </section>
         </>
       )}
