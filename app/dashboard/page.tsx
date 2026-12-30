@@ -11,6 +11,12 @@ type Me = {
 };
 
 const MODULES = [
+  {
+    href: '/dashboard/website',
+    label: 'Main Website',
+    desc: 'Public company site — home, services, contact',
+    external: true,
+  },
   { href: '/dashboard/logistics', label: 'Logistics', desc: 'Fleet, shipments, rentals' },
   { href: '/dashboard/construction', label: 'Construction', desc: 'Clients, payments, workers' },
   { href: '/dashboard/finance', label: 'Finance', desc: 'Ledger & sector money' },
@@ -26,7 +32,15 @@ export default function DashboardHome() {
 
   useEffect(() => {
     fetch('/api/admin/me')
-      .then((r) => r.json())
+      .then(async (r) => {
+        const t = await r.text();
+        if (!t.trim()) return null;
+        try {
+          return JSON.parse(t);
+        } catch {
+          return null;
+        }
+      })
       .then(setMe)
       .catch(() => setMe(null));
   }, []);
@@ -39,12 +53,33 @@ export default function DashboardHome() {
           {me?.name ? `Welcome, ${me.name}` : 'Command centre'}
         </h1>
         <p className="text-sm text-slate-400 max-w-2xl">
-          Install this portal from the <strong className="text-slate-300">browser</strong> (Add to Home
-          Screen) — no Play Store or App Store required. Staff records come from{' '}
-          <strong className="text-slate-300">HR and each sector</strong>; Super Admin can revoke anyone,
-          including sector admins and HR.
+          Open the <strong className="text-slate-300">main public website</strong> or any sector admin
+          from here. Staff access is managed under Staff.
         </p>
       </header>
+
+      <section className="rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-600/15 to-slate-900 p-5">
+        <h2 className="text-lg font-semibold text-white">Main website</h2>
+        <p className="mt-1 text-sm text-slate-300">
+          Public site (hama-enterprise-ng) — not a staff login. Opens in this tab via secure redirect.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link
+            href="/dashboard/website"
+            className="rounded-xl bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-cyan-400"
+          >
+            Open main website
+          </Link>
+          <a
+            href="https://hama-enterprise-ng.vercel.app"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-xl border border-slate-600 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800"
+          >
+            Open in new tab
+          </a>
+        </div>
+      </section>
 
       {me?.isSuperAdmin && (
         <section className="rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-600/20 to-slate-900 p-5">
@@ -84,10 +119,6 @@ export default function DashboardHome() {
           ))}
         </div>
       </section>
-
-      <p className="text-xs text-slate-600">
-        Web install: use Chrome menu → Install app, or iPhone Safari → Share → Add to Home Screen.
-      </p>
     </main>
   );
 }
