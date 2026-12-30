@@ -60,10 +60,11 @@ export const SECTOR_SOURCES: {
   },
   {
     id: 'support',
+    // Express API — mounted under /api/auth style paths; use dedicated enterprise list
     label: 'Support',
     envUrl: 'SUPPORT_API_URL',
-    listPath: '/api/admin/enterprise/users',
-    revokePath: '/api/admin/enterprise/revoke',
+    listPath: '/api/enterprise/users',
+    revokePath: '/api/enterprise/users',
   },
   {
     id: 'gps',
