@@ -19,6 +19,7 @@ type Me = {
 const allNav = [
   { href: '/dashboard', label: 'Overview', exact: true },
   { href: '/dashboard/staff', label: 'Staff', superOnly: true },
+  { href: '/dashboard/diagnostics', label: 'Diagnostics', superOnly: true },
   { href: '/dashboard/website', label: 'Website', superOnly: true },
   { href: '/dashboard/logistics', label: 'Logistics', superOnly: true },
   { href: '/dashboard/construction', label: 'Construction' },
@@ -42,9 +43,17 @@ export default function DashboardLayout({
 
   useEffect(() => {
     fetch('/api/admin/me')
-      .then((r) => r.json())
+      .then(async (r) => {
+        const t = await r.text();
+        if (!t.trim()) return null;
+        try {
+          return JSON.parse(t);
+        } catch {
+          return null;
+        }
+      })
       .then((d) => {
-        if (d?.error) return;
+        if (!d || d.error) return;
         setMe(d);
         if (d.mustChangePassword && !pathname.startsWith('/dashboard/change-password')) {
           router.replace('/dashboard/change-password');
@@ -59,7 +68,6 @@ export default function DashboardLayout({
     return allNav.filter((n) => {
       if (n.superOnly) return false;
       if (n.task) return !!me.permissions?.[n.task];
-      // Construction hub: show if any construction-related task
       if (n.href === '/dashboard/construction') {
         const keys = Object.keys(me.permissions || {});
         return keys.some((k) =>
@@ -109,7 +117,7 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen portal-bg text-slate-100">
-      <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl sticky top-0 z-20">
+      <header className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-xl sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Image
@@ -139,7 +147,7 @@ export default function DashboardLayout({
                   href={item.href}
                   className={`px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition ${
                     active
-                      ? 'bg-slate-800 text-white'
+                      ? 'bg-slate-800 text-white ring-1 ring-blue-500/30'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
                   }`}
                 >

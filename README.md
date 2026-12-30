@@ -1,109 +1,85 @@
-# Company Admin Portal
+# Hama Company Admin Portal
 
-Secure, isolated admin login and dashboard built with **Next.js 14**, **Tailwind CSS**, **JWT**, and **bcrypt**.
+Central Super Admin portal for Hama Enterprise Ng: device gate, JWT login, SSO into sector apps, enterprise staff directory, module locks, and diagnostics.
 
-Production-oriented and ready for Vercel.
+Stack: **Next.js 14**, **Tailwind**, **JWT** (HttpOnly cookies), **bcrypt**, optional **Prisma** staff DB.
 
-## Features
+## Production checklist (portal)
 
-- Device Gate (secret key required before login page is even visible)
-- JWT sessions (HttpOnly + Secure + SameSite=Strict)
-- bcrypt password hashing
-- Simple rate limiting on login (5 attempts / 15 minutes per IP)
-- Optional host + IP lockdown
-- Security headers (CSP, X-Frame-Options, etc.)
-- Clean modern dark UI
+### Required env on Vercel (`company-admin-login-pages`)
 
-## Quick Start (Local)
+| Variable | Purpose |
+|----------|---------|
+| `DEVICE_GATE_SECRET` | Unlock browser before login (`/api/gate?key=…`) |
+| `JWT_SECRET` | Sign session cookies (≥ 32 chars) |
+| `ADMIN_EMAIL` | Super Admin email |
+| `ADMIN_PASSWORD_HASH` | bcrypt hash (`npm run hash-password -- "…"`) |
+| `ADMIN_SERVICE_KEY` | Shared HMAC/service key with **all** child apps |
+
+### Recommended
+
+| Variable | Purpose |
+|----------|---------|
+| `DATABASE_URL` or `ADMIN_DATABASE_URL` | Portal task-staff accounts (Postgres) |
+| `MAIN_WEBSITE_URL` | Public site (default `https://hama-enterprise-ng.vercel.app`) |
+| `HR_API_URL` | HR base URL — **primary staff directory** |
+| `LOGISTICS_API_URL` | Logistics |
+| `CONSTRUCTION_API_URL` | Construction |
+| `FINANCE_API_URL` | Finance |
+| `STORE_API_URL` | Enterprise Store |
+| `DOCUMENTS_API_URL` | Document system |
+| `SUPPORT_API_URL` | Chat Support API |
+| `GPS_API_URL` | hama-nav / GPS |
+
+### Required on each child app
+
+```text
+ADMIN_SERVICE_KEY=<same value as portal>
+```
+
+| App | Staff list endpoint |
+|-----|---------------------|
+| HR | `GET /api/enterprise/users` |
+| Support | `GET /api/enterprise/users` |
+| Logistics / Finance / Store / Docs / GPS / Construction | `GET /api/admin/enterprise/users` |
+
+Auth header: `x-admin-service-key: $ADMIN_SERVICE_KEY`
+
+### After deploy
+
+1. Gate: `https://<portal>/api/gate?key=$DEVICE_GATE_SECRET`
+2. Login as Super Admin
+3. **Diagnostics** → Probe all sources
+4. **Staff** → directory should list HR (+ Support when configured)
+5. SSO: open each sector from nav (HMAC handoff must succeed)
+6. Settings → module locks / password change
+
+### Verify directory
 
 ```bash
-git clone https://github.com/WebDevNinja12/company-admin-login-pages.git
-cd company-admin-login-pages
+curl -sS -H "x-admin-service-key: $ADMIN_SERVICE_KEY" \
+  "$HR_API_URL/api/enterprise/users"
+```
+
+Empty `users: []` means the HR database has no users yet (seed/create in HR), not a portal bug.
+
+## Security
+
+- Sessions: HttpOnly, Secure, SameSite cookies — secrets never sent to the client
+- Login rate limit (in-memory; upgrade to Upstash for multi-region)
+- Device gate before login UI
+- Service key compared server-side only
+- Super Admin only for Staff, Diagnostics, Settings, enterprise revoke
+
+## Local
+
+```bash
 npm install
 cp .env.example .env.local
-```
-
-Generate a password hash:
-
-```bash
-npm run hash-password -- "YourSuperStrongPassword!2026"
-```
-
-Paste the output into `.env.local` as `ADMIN_PASSWORD_HASH`, then also set:
-
-```
-ADMIN_EMAIL=admin@yourdomain.com
-DEVICE_GATE_SECRET=...long random...
-JWT_SECRET=...long random...
-```
-
-```bash
+npm run hash-password -- "YourStrongPassword"
 npm run dev
+# open /api/gate?key=$DEVICE_GATE_SECRET then /
 ```
-
-Unlock browser once:
-```
-http://localhost:3000/api/gate?key=YOUR_DEVICE_GATE_SECRET
-```
-
-## Production Deployment on Vercel
-
-1. Import the repository on Vercel.
-2. Set these Environment Variables:
-
-| Variable | Required | Notes |
-|----------|----------|-------|
-| `DEVICE_GATE_SECRET` | Yes | ≥ 32 random characters |
-| `JWT_SECRET` | Yes | ≥ 32 random characters |
-| `ADMIN_EMAIL` | Yes | Your admin email |
-| `ADMIN_PASSWORD_HASH` | Yes | Generated with `npm run hash-password` |
-| `ALLOWED_ADMIN_HOST` | Recommended | e.g. `admin.yourdomain.com` |
-| `ALLOWED_ADMIN_IPS` | Optional | Comma-separated list |
-
-3. Add custom domain `admin.yourdomain.com` and set `ALLOWED_ADMIN_HOST`.
-4. Deploy.
-5. Unlock your browser:  
-   `https://admin.yourdomain.com/api/gate?key=YOUR_DEVICE_GATE_SECRET`
-
-## Rate Limiting
-
-Current implementation uses an in-memory store (works well for low-to-medium traffic on a single region).
-
-For multi-region or higher traffic, replace it with **Upstash Redis** (`@upstash/ratelimit` + `@upstash/redis`). The code is structured so the swap is straightforward.
-
-## Public Website Protection
-
-On your public site, return 404 for any `/admin` path:
-
-```ts
-// middleware.ts (public site)
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-
-export function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname.startsWith('/admin')) {
-    return new NextResponse(null, { status: 404 });
-  }
-  return NextResponse.next();
-}
-```
-
-## Production Checklist
-
-- [x] Junk files removed
-- [x] bcrypt password hashing
-- [x] Rate limiting on login
-- [ ] Set strong secrets in Vercel
-- [ ] Custom domain + `ALLOWED_ADMIN_HOST`
-- [ ] Test full flow after deploy (Gate → Login → Dashboard → Logout)
-- [ ] Check Vercel logs after first real traffic
-- [ ] (Optional) Upgrade rate limiting to Upstash for multi-instance
-
-## Security Notes
-
-- Never store the plain password. Always use `ADMIN_PASSWORD_HASH`.
-- Rotate `JWT_SECRET` and `DEVICE_GATE_SECRET` periodically.
-- Device gate cookie lasts 30 days.
 
 ## License
 
