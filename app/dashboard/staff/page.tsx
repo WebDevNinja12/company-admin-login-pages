@@ -36,6 +36,16 @@ type SourceStat = {
   count: number;
 };
 
+async function readJson(res: Response): Promise<Record<string, unknown>> {
+  const text = await res.text();
+  if (!text || !text.trim()) return {};
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    return { error: `Invalid JSON from server (${res.status})` };
+  }
+}
+
 export default function StaffManagePage() {
   const [tab, setTab] = useState<'enterprise' | 'portal'>('enterprise');
   const [me, setMe] = useState<{ isSuperAdmin?: boolean; role?: string } | null>(null);
@@ -66,30 +76,30 @@ export default function StaffManagePage() {
 
   const loadPortal = useCallback(async () => {
     const listRes = await fetch('/api/staff');
-    const data = await listRes.json();
+    const data = await readJson(listRes);
     if (listRes.ok) {
-      setStaff(data.staff || []);
-      if (data.warning) setWarning(data.warning);
+      setStaff((data.staff as StaffRow[]) || []);
+      if (data.warning) setWarning(String(data.warning));
     }
   }, []);
 
   const loadEnterprise = useCallback(async () => {
     const res = await fetch('/api/enterprise/directory');
-    const data = await res.json().catch(() => ({}));
+    const data = await readJson(res);
     if (res.status === 401) {
       throw new Error('Session expired or not logged in — sign in again as Super Admin');
     }
     if (res.status === 403) {
       throw new Error(
-        data.error || 'Super Admin only — staff task accounts cannot open this directory'
+        String(data.error || 'Super Admin only — staff task accounts cannot open this directory')
       );
     }
     if (!res.ok) {
-      throw new Error(data.error || `Directory failed (${res.status})`);
+      throw new Error(String(data.error || `Directory failed (${res.status})`));
     }
-    setDirectory(data.directory || []);
-    setSources(data.sources || []);
-    setSummary(data.summary || null);
+    setDirectory((data.directory as DirRow[]) || []);
+    setSources((data.sources as SourceStat[]) || []);
+    setSummary((data.summary as typeof summary) || null);
   }, []);
 
   const load = useCallback(async () => {
@@ -97,16 +107,16 @@ export default function StaffManagePage() {
     setError('');
     try {
       const meRes = await fetch('/api/admin/me');
-      const meData = await meRes.json();
-      if (!meRes.ok) throw new Error(meData.error || 'Not allowed');
-      setMe(meData);
+      const meData = await readJson(meRes);
+      if (!meRes.ok) throw new Error(String(meData.error || 'Not allowed'));
+      setMe(meData as { isSuperAdmin?: boolean; role?: string });
       if (!meData.isSuperAdmin) {
         setError('Super Admin only — this page is not available to portal staff accounts');
         return;
       }
       await Promise.all([
         loadPortal(),
-        loadEnterprise().catch((e) => setError(e.message)),
+        loadEnterprise().catch((e: Error) => setError(e.message)),
       ]);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
@@ -165,10 +175,10 @@ export default function StaffManagePage() {
           maxPaymentApprove: maxPay ? Number(maxPay) : null,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Create failed');
-      setMsg(`Portal task account created for ${data.staff?.email}`);
-      setCreatedTemp(data.temporaryPassword || '');
+      const data = await readJson(res);
+      if (!res.ok) throw new Error(String(data.error || 'Create failed'));
+      setMsg(`Portal task account created for ${(data.staff as StaffRow)?.email || email}`);
+      setCreatedTemp(String(data.temporaryPassword || ''));
       setFullName('');
       setEmail('');
       setPhone('');
@@ -191,10 +201,10 @@ export default function StaffManagePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, action }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
+      const data = await readJson(res);
+      if (!res.ok) throw new Error(String(data.error || 'Failed'));
       if (data.temporaryPassword) {
-        setCreatedTemp(data.temporaryPassword);
+        setCreatedTemp(String(data.temporaryPassword));
         setMsg('Password reset — copy temporary password below');
       } else setMsg(`${action} applied on portal staff`);
       await loadPortal();
@@ -223,11 +233,13 @@ export default function StaffManagePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: targetEmail, action }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
-      const failed = (data.outcomes || []).filter((o: { ok: boolean }) => !o.ok);
+      const data = await readJson(res);
+      if (!res.ok) throw new Error(String(data.error || 'Failed'));
+      const outcomes = (data.outcomes as { ok: boolean }[]) || [];
+      const failed = outcomes.filter((o) => !o.ok);
+      const summaryObj = data.summary as { succeeded?: number } | undefined;
       setMsg(
-        `${action} ${targetEmail}: ${data.summary?.succeeded || 0} ok` +
+        `${action} ${targetEmail}: ${summaryObj?.succeeded || 0} ok` +
           (failed.length ? `, ${failed.length} systems failed/unavailable` : '')
       );
       await loadEnterprise();
@@ -332,9 +344,7 @@ export default function StaffManagePage() {
                 title={s.error || ''}
               >
                 <p className="font-semibold text-slate-200">{s.label}</p>
-                <p className="mt-0.5">
-                  {s.ok ? `${s.count} users` : s.error || 'Offline'}
-                </p>
+                <p className="mt-0.5">{s.ok ? `${s.count} users` : s.error || 'Offline'}</p>
               </div>
             ))}
           </div>
@@ -378,10 +388,8 @@ export default function StaffManagePage() {
                       <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
                         <p>No users in directory yet.</p>
                         <p className="mt-2 text-xs max-w-lg mx-auto">
-                          Fix the red source cards above. Typical: set the same{' '}
-                          <code className="text-slate-400">ADMIN_SERVICE_KEY</code> on portal and HR,
-                          set <code className="text-slate-400">HR_API_URL</code> on the portal, redeploy
-                          HR so <code className="text-slate-400">/api/enterprise/users</code> exists.
+                          HR shows 0 users when the HR database has no User rows, or HR_API_URL points
+                          at the wrong deployment. Create staff in the HR app, then Refresh.
                         </p>
                       </td>
                     </tr>
@@ -453,8 +461,7 @@ export default function StaffManagePage() {
       {tab === 'portal' && (
         <>
           <p className="text-xs text-slate-500">
-            Portal task accounts only grant limited access inside this admin shell. Full employment
-            records stay in HR.
+            Portal task accounts only grant limited access inside this admin shell.
           </p>
           <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
             <h2 className="font-semibold text-white mb-4">Add portal task staff</h2>
@@ -479,62 +486,6 @@ export default function StaffManagePage() {
                     className="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm"
                   />
                 </div>
-                <div>
-                  <label className="text-xs text-slate-400">Phone</label>
-                  <input
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-slate-400">Max payment approve (₦)</label>
-                  <input
-                    type="number"
-                    value={maxPay}
-                    onChange={(e) => setMaxPay(e.target.value)}
-                    className="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="text-xs text-slate-400">Quick role</label>
-                <select
-                  value={roleId}
-                  onChange={(e) => setRoleId(e.target.value)}
-                  className="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm"
-                >
-                  <option value="">Custom</option>
-                  {QUICK_ROLES.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid sm:grid-cols-2 gap-2">
-                {TASKS.map((t) => (
-                  <div
-                    key={t.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2"
-                  >
-                    <p className="text-sm text-slate-200">{t.label}</p>
-                    <select
-                      value={perms[t.id] || ''}
-                      onChange={(e) =>
-                        setPerms((prev) => ({
-                          ...prev,
-                          [t.id]: e.target.value as TaskLevel | '',
-                        }))
-                      }
-                      className="rounded-lg bg-slate-900 border border-slate-700 text-xs px-2 py-1"
-                    >
-                      <option value="">Off</option>
-                      <option value="VIEW">View</option>
-                      <option value="ACT">View + Act</option>
-                    </select>
-                  </div>
-                ))}
               </div>
               <button
                 type="submit"
@@ -545,17 +496,13 @@ export default function StaffManagePage() {
               </button>
             </form>
           </section>
-
           <section className="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-800">
-              <h2 className="font-semibold text-white">Portal task staff</h2>
-            </div>
             <ul className="divide-y divide-slate-800">
               {staff.length === 0 && (
                 <li className="px-5 py-6 text-sm text-slate-500">No portal task accounts yet.</li>
               )}
               {staff.map((s) => (
-                <li key={s.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+                <li key={s.id} className="px-5 py-3 flex flex-wrap justify-between gap-2">
                   <div>
                     <p className="text-sm text-slate-100">{s.fullName}</p>
                     <p className="text-xs text-slate-500">
@@ -563,29 +510,11 @@ export default function StaffManagePage() {
                     </p>
                   </div>
                   <div className="flex gap-1">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => act(s.id, 'SUSPEND')}
-                      className="text-xs px-2 py-1 rounded bg-slate-800"
-                    >
+                    <button type="button" disabled={busy} onClick={() => act(s.id, 'SUSPEND')} className="text-xs px-2 py-1 rounded bg-slate-800">
                       Suspend
                     </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => act(s.id, 'REACTIVATE')}
-                      className="text-xs px-2 py-1 rounded bg-slate-800"
-                    >
+                    <button type="button" disabled={busy} onClick={() => act(s.id, 'REACTIVATE')} className="text-xs px-2 py-1 rounded bg-slate-800">
                       Reactivate
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => act(s.id, 'RESET_PASSWORD')}
-                      className="text-xs px-2 py-1 rounded bg-slate-800"
-                    >
-                      Reset PW
                     </button>
                   </div>
                 </li>
