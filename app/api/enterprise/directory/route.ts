@@ -1,12 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireSuper, getRequestSession, isSuper } from '@/lib/auth-session';
+import { getRequestSession, isSuper } from '@/lib/auth-session';
 import { SECTOR_SOURCES, sourceBaseUrl } from '@/lib/enterprise-sources';
 
 export const dynamic = 'force-dynamic';
 
+async function parseUpstreamBody(res: Response): Promise<{
+  data: Record<string, unknown>;
+  raw: string;
+  isJson: boolean;
+}> {
+  const raw = await res.text();
+  if (!raw || !raw.trim()) {
+    return { data: {}, raw: '', isJson: false };
+  }
+  try {
+    return { data: JSON.parse(raw) as Record<string, unknown>, raw, isJson: true };
+  } catch {
+    return { data: {}, raw, isJson: false };
+  }
+}
+
 /**
  * Aggregated staff directory from HR (+ optional sector endpoints).
- * Source of truth is HR / sectors — not portal-local staff only.
  */
 export async function GET(request: NextRequest) {
   const session = await getRequestSession(request);
@@ -58,20 +73,32 @@ export async function GET(request: NextRequest) {
       });
       continue;
     }
+
+    const url = `${base}${src.listPath}`;
     try {
-      const res = await fetch(`${base}${src.listPath}`, {
+      const res = await fetch(url, {
         headers: {
           'x-admin-service-key': key,
           Accept: 'application/json',
         },
         cache: 'no-store',
       });
-      const data = await res.json().catch(() => ({}));
+
+      const { data, raw, isJson } = await parseUpstreamBody(res);
+
       if (!res.ok) {
-        const msg =
+        let msg =
           (typeof data.error === 'string' && data.error) ||
           res.statusText ||
           'request failed';
+        if (res.status === 404) {
+          msg = isJson
+            ? msg
+            : 'endpoint missing (deploy /api/.../enterprise/users on that app)';
+        }
+        if (!isJson && raw.trim().startsWith('<')) {
+          msg = 'upstream returned HTML (wrong URL or login page)';
+        }
         results.push({
           source: src.id,
           label: src.label,
@@ -82,12 +109,35 @@ export async function GET(request: NextRequest) {
         });
         continue;
       }
+
+      if (!isJson) {
+        results.push({
+          source: src.id,
+          label: src.label,
+          ok: false,
+          status: res.status,
+          error:
+            raw.trim().startsWith('<')
+              ? `${res.status}: upstream returned HTML (check ${src.envUrl})`
+              : `${res.status}: empty or non-JSON body`,
+          users: [],
+        });
+        continue;
+      }
+
       const users = Array.isArray(data.users)
         ? data.users
         : Array.isArray(data)
           ? data
           : [];
-      results.push({ source: src.id, label: src.label, ok: true, status: res.status, users });
+
+      results.push({
+        source: src.id,
+        label: src.label,
+        ok: true,
+        status: res.status,
+        users,
+      });
     } catch (e) {
       results.push({
         source: src.id,
@@ -99,7 +149,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const byEmail = new Map<
+  const byKey = new Map<
     string,
     {
       email: string;
@@ -115,15 +165,21 @@ export async function GET(request: NextRequest) {
   for (const r of results) {
     if (!r.ok) continue;
     for (const u of r.users as Record<string, unknown>[]) {
-      const email = String(u.email || '')
+      let email = String(u.email || '')
         .toLowerCase()
         .trim();
+      const userId = String(u.userId || u.id || '').trim();
+      // HR staff may be listed without email; still show them in the directory
+      if (!email && userId) {
+        email = `${userId.toLowerCase()}@hr.local`;
+      }
       if (!email) continue;
+
       const name = String(u.name || u.fullName || u.userId || email);
       const role = String(u.role || u.roleName || '');
       const isActive =
         u.isActive !== false && u.status !== 'SUSPENDED' && u.status !== 'REMOVED';
-      const cur = byEmail.get(email) || {
+      const cur = byKey.get(email) || {
         email,
         name,
         sources: [],
@@ -137,12 +193,12 @@ export async function GET(request: NextRequest) {
       cur.active.push(!!isActive);
       if (!cur.division && u.division) cur.division = String(u.division);
       if (!cur.jobTitle && u.jobTitle) cur.jobTitle = String(u.jobTitle);
-      if (name && cur.name === email) cur.name = name;
-      byEmail.set(email, cur);
+      if (name && (cur.name === email || cur.name.endsWith('@hr.local'))) cur.name = name;
+      byKey.set(email, cur);
     }
   }
 
-  const directory = Array.from(byEmail.values()).map((row) => ({
+  const directory = Array.from(byKey.values()).map((row) => ({
     ...row,
     anyActive: row.active.some(Boolean),
     allRevoked: row.active.length > 0 && row.active.every((a) => !a),
@@ -150,6 +206,7 @@ export async function GET(request: NextRequest) {
 
   const sourcesOk = results.filter((r) => r.ok).length;
   const sourcesFailed = results.filter((r) => !r.ok).length;
+  const hr = results.find((r) => r.source === 'hr');
 
   return NextResponse.json({
     sources: results.map(({ source, label, ok, error, status, users }) => ({
@@ -167,7 +224,12 @@ export async function GET(request: NextRequest) {
       sourcesFailed,
       portalKeyConfigured: Boolean(key && key.length >= 8),
       hrConfigured: Boolean(sourceBaseUrl('HR_API_URL')),
+      hrUserCount: hr?.ok ? hr.users.length : null,
+      hrError: hr && !hr.ok ? hr.error : null,
     },
-    note: 'Staff master data lives in HR and sector apps. Portal only orchestrates access.',
+    note:
+      hr?.ok && hr.users.length === 0
+        ? 'HR connected but returned 0 users — seed the HR database (npm run db:seed) or create staff in the HR app.'
+        : 'Staff master data lives in HR and sector apps. Portal only orchestrates access.',
   });
 }

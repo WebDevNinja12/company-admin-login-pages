@@ -42,7 +42,9 @@ async function readJson(res: Response): Promise<Record<string, unknown>> {
   try {
     return JSON.parse(text) as Record<string, unknown>;
   } catch {
-    return { error: `Invalid JSON from server (${res.status})` };
+    return {
+      error: `Server returned non-JSON (${res.status}). Redeploy portal / check API routes.`,
+    };
   }
 }
 
@@ -58,7 +60,10 @@ export default function StaffManagePage() {
     sourcesFailed?: number;
     portalKeyConfigured?: boolean;
     hrConfigured?: boolean;
+    hrUserCount?: number | null;
+    hrError?: string | null;
   } | null>(null);
+  const [note, setNote] = useState('');
   const [warning, setWarning] = useState('');
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -100,6 +105,7 @@ export default function StaffManagePage() {
     setDirectory((data.directory as DirRow[]) || []);
     setSources((data.sources as SourceStat[]) || []);
     setSummary((data.summary as typeof summary) || null);
+    setNote(typeof data.note === 'string' ? data.note : '');
   }, []);
 
   const load = useCallback(async () => {
@@ -310,6 +316,11 @@ export default function StaffManagePage() {
           {error}
         </div>
       )}
+      {note && !error && (
+        <div className="rounded-xl border border-slate-600/40 bg-slate-800/40 text-slate-300 text-sm px-4 py-3">
+          {note}
+        </div>
+      )}
       {msg && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-100 text-sm px-4 py-3">
           {msg}
@@ -338,13 +349,21 @@ export default function StaffManagePage() {
                 key={s.source}
                 className={`rounded-xl border px-3 py-2 text-xs ${
                   s.ok
-                    ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-100'
+                    ? s.count === 0
+                      ? 'border-amber-500/30 bg-amber-500/5 text-amber-100'
+                      : 'border-emerald-500/30 bg-emerald-500/5 text-emerald-100'
                     : 'border-rose-500/30 bg-rose-500/5 text-rose-100'
                 }`}
                 title={s.error || ''}
               >
                 <p className="font-semibold text-slate-200">{s.label}</p>
-                <p className="mt-0.5">{s.ok ? `${s.count} users` : s.error || 'Offline'}</p>
+                <p className="mt-0.5">
+                  {s.ok
+                    ? s.count === 0
+                      ? '0 users (empty DB?)'
+                      : `${s.count} users`
+                    : s.error || 'Offline'}
+                </p>
               </div>
             ))}
           </div>
@@ -359,7 +378,10 @@ export default function StaffManagePage() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => loadEnterprise().catch((e) => setError(e.message))}
+              onClick={() => {
+                setError('');
+                loadEnterprise().catch((e) => setError(e.message));
+              }}
               className="rounded-xl border border-slate-600 px-3 py-2 text-sm text-slate-200"
             >
               Refresh
@@ -388,8 +410,8 @@ export default function StaffManagePage() {
                       <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
                         <p>No users in directory yet.</p>
                         <p className="mt-2 text-xs max-w-lg mx-auto">
-                          HR shows 0 users when the HR database has no User rows, or HR_API_URL points
-                          at the wrong deployment. Create staff in the HR app, then Refresh.
+                          If HR is amber/0 users: run seed on the HR production DB or create staff in
+                          the HR app, confirm ADMIN_SERVICE_KEY matches, then Refresh.
                         </p>
                       </td>
                     </tr>
@@ -502,19 +524,37 @@ export default function StaffManagePage() {
                 <li className="px-5 py-6 text-sm text-slate-500">No portal task accounts yet.</li>
               )}
               {staff.map((s) => (
-                <li key={s.id} className="px-5 py-3 flex flex-wrap justify-between gap-2">
+                <li key={s.id} className="px-5 py-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm text-slate-100">{s.fullName}</p>
+                    <p className="text-slate-100 font-medium">{s.fullName}</p>
                     <p className="text-xs text-slate-500">
                       {s.email} · {s.status}
                     </p>
                   </div>
                   <div className="flex gap-1">
-                    <button type="button" disabled={busy} onClick={() => act(s.id, 'SUSPEND')} className="text-xs px-2 py-1 rounded bg-slate-800">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => act(s.id, 'SUSPEND')}
+                      className="text-xs px-2 py-1 rounded-lg border border-slate-600"
+                    >
                       Suspend
                     </button>
-                    <button type="button" disabled={busy} onClick={() => act(s.id, 'REACTIVATE')} className="text-xs px-2 py-1 rounded bg-slate-800">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => act(s.id, 'REACTIVATE')}
+                      className="text-xs px-2 py-1 rounded-lg border border-slate-600"
+                    >
                       Reactivate
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => act(s.id, 'RESET_PASSWORD')}
+                      className="text-xs px-2 py-1 rounded-lg border border-slate-600"
+                    >
+                      Reset PW
                     </button>
                   </div>
                 </li>
