@@ -14,15 +14,34 @@ async function parseUpstreamBody(res: Response): Promise<{
     return { data: {}, raw: '', isJson: false };
   }
   try {
-    return { data: JSON.parse(raw) as Record<string, unknown>, raw, isJson: true };
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return { data: { users: parsed }, raw, isJson: true };
+    }
+    return { data: parsed as Record<string, unknown>, raw, isJson: true };
   } catch {
     return { data: {}, raw, isJson: false };
   }
 }
 
-/**
- * Aggregated staff directory from HR (+ optional sector endpoints).
- */
+/** Portal contract: users from data.users | data.data | top-level array */
+function extractUsers(data: Record<string, unknown>): unknown[] {
+  if (Array.isArray(data.users)) return data.users;
+  if (Array.isArray(data.data)) return data.data;
+  if (Array.isArray(data)) return data as unknown[];
+  return [];
+}
+
+function normalizeName(u: Record<string, unknown>, email: string): string {
+  const direct = String(u.name || u.fullName || u.full_name || '').trim();
+  if (direct) return direct;
+  const first = String(u.firstName || u.first_name || '').trim();
+  const last = String(u.lastName || u.last_name || '').trim();
+  const combined = [first, last].filter(Boolean).join(' ').trim();
+  if (combined) return combined;
+  return String(u.userId || u.username || email);
+}
+
 export async function GET(request: NextRequest) {
   const session = await getRequestSession(request);
   if (!session) {
@@ -94,7 +113,7 @@ export async function GET(request: NextRequest) {
         if (res.status === 404) {
           msg = isJson
             ? msg
-            : 'endpoint missing (deploy /api/.../enterprise/users on that app)';
+            : 'endpoint missing (deploy enterprise users route on that app)';
         }
         if (!isJson && raw.trim().startsWith('<')) {
           msg = 'upstream returned HTML (wrong URL or login page)';
@@ -125,11 +144,7 @@ export async function GET(request: NextRequest) {
         continue;
       }
 
-      const users = Array.isArray(data.users)
-        ? data.users
-        : Array.isArray(data)
-          ? data
-          : [];
+      const users = extractUsers(data);
 
       results.push({
         source: src.id,
@@ -164,21 +179,25 @@ export async function GET(request: NextRequest) {
 
   for (const r of results) {
     if (!r.ok) continue;
-    for (const u of r.users as Record<string, unknown>[]) {
+    for (const raw of r.users as Record<string, unknown>[]) {
+      const u = raw || {};
       let email = String(u.email || '')
         .toLowerCase()
         .trim();
-      const userId = String(u.userId || u.id || '').trim();
-      // HR staff may be listed without email; still show them in the directory
+      const userId = String(u.userId || u.id || u.username || '').trim();
       if (!email && userId) {
-        email = `${userId.toLowerCase()}@hr.local`;
+        email = `${userId.toLowerCase().replace(/\s+/g, '.')}@${r.source}.local`;
       }
       if (!email) continue;
 
-      const name = String(u.name || u.fullName || u.userId || email);
+      const name = normalizeName(u, email);
       const role = String(u.role || u.roleName || '');
-      const isActive =
-        u.isActive !== false && u.status !== 'SUSPENDED' && u.status !== 'REMOVED';
+      const isActiveFlag =
+        u.isActive !== false &&
+        u.is_active !== false &&
+        u.status !== 'SUSPENDED' &&
+        u.status !== 'REMOVED' &&
+        u.status !== 'INACTIVE';
       const cur = byKey.get(email) || {
         email,
         name,
@@ -186,14 +205,15 @@ export async function GET(request: NextRequest) {
         roles: [],
         active: [],
         division: (u.division as string) || null,
-        jobTitle: (u.jobTitle as string) || null,
+        jobTitle: (u.jobTitle as string) || (u.job_title as string) || null,
       };
       if (!cur.sources.includes(r.source)) cur.sources.push(r.source);
       if (role && !cur.roles.includes(role)) cur.roles.push(role);
-      cur.active.push(!!isActive);
+      cur.active.push(!!isActiveFlag);
       if (!cur.division && u.division) cur.division = String(u.division);
-      if (!cur.jobTitle && u.jobTitle) cur.jobTitle = String(u.jobTitle);
-      if (name && (cur.name === email || cur.name.endsWith('@hr.local'))) cur.name = name;
+      if (!cur.jobTitle && (u.jobTitle || u.job_title))
+        cur.jobTitle = String(u.jobTitle || u.job_title);
+      if (name && (cur.name === email || cur.name.endsWith('.local'))) cur.name = name;
       byKey.set(email, cur);
     }
   }
@@ -229,7 +249,7 @@ export async function GET(request: NextRequest) {
     },
     note:
       hr?.ok && hr.users.length === 0
-        ? 'HR connected but returned 0 users — seed the HR database (npm run db:seed) or create staff in the HR app.'
+        ? 'HR connected but returned 0 users — seed the HR database or create staff in the HR app.'
         : 'Staff master data lives in HR and sector apps. Portal only orchestrates access.',
   });
 }
