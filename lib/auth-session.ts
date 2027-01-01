@@ -4,7 +4,17 @@ import { getPrisma } from './prisma';
 import type { PermissionMap, TaskId, TaskLevel } from './tasks';
 import { hasTask } from './tasks';
 
-const secretKey = () => new TextEncoder().encode(process.env.JWT_SECRET || 'dev-secret');
+function secretKey(): Uint8Array {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (secret && secret.length >= 16) {
+    return new TextEncoder().encode(secret);
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be set to a strong value (16+ chars) in production');
+  }
+  console.warn('[auth-session] JWT_SECRET missing — using insecure dev-only secret');
+  return new TextEncoder().encode('dev-secret-not-for-production');
+}
 
 export type SessionRole = 'super_admin' | 'staff';
 

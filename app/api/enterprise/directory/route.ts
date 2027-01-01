@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestSession, isSuper } from '@/lib/auth-session';
 import { SECTOR_SOURCES, sourceBaseUrl } from '@/lib/enterprise-sources';
+import { fetchWithTimeout } from '@/lib/fetch-timeout';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,13 +96,17 @@ export async function GET(request: NextRequest) {
 
     const url = `${base}${src.listPath}`;
     try {
-      const res = await fetch(url, {
-        headers: {
-          'x-admin-service-key': key,
-          Accept: 'application/json',
+      const res = await fetchWithTimeout(
+        url,
+        {
+          headers: {
+            'x-admin-service-key': key,
+            Accept: 'application/json',
+          },
+          cache: 'no-store',
         },
-        cache: 'no-store',
-      });
+        12_000
+      );
 
       const { data, raw, isJson } = await parseUpstreamBody(res);
 
@@ -154,11 +159,17 @@ export async function GET(request: NextRequest) {
         users,
       });
     } catch (e) {
+      const aborted =
+        e instanceof Error && (e.name === 'AbortError' || /aborted/i.test(e.message));
       results.push({
         source: src.id,
         label: src.label,
         ok: false,
-        error: e instanceof Error ? e.message : 'fetch failed',
+        error: aborted
+          ? 'timeout after 12s'
+          : e instanceof Error
+            ? e.message
+            : 'fetch failed',
         users: [],
       });
     }
