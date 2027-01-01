@@ -8,6 +8,7 @@ export type ModuleId =
   | 'support'
   | 'hr'
   | 'gps'
+  | 'infotech'
   | 'staff';
 
 export const MODULES: {
@@ -82,6 +83,14 @@ export const MODULES: {
     description: 'Live device tracking, geofences, trips and alerts.',
     href: '/dashboard/gps',
     apiPrefix: '/api/gps',
+  },
+  {
+    id: 'infotech',
+    title: 'Info Tech',
+    description: 'Public IT division site — websites, apps, support requests.',
+    href: '/dashboard/info-tech',
+    apiPrefix: '/api/info-tech',
+    external: true,
   },
   {
     id: 'staff',

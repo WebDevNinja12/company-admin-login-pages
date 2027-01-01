@@ -61,6 +61,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/api/hr') ||
     pathname.startsWith('/api/gps') ||
     pathname.startsWith('/api/website') ||
+    pathname.startsWith('/api/info-tech') ||
     pathname.startsWith('/api/staff') ||
     pathname.startsWith('/api/admin') ||
     pathname.startsWith('/api/auth/change-password');

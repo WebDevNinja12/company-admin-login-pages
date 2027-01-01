@@ -25,6 +25,12 @@ const MODULES = [
   { href: '/dashboard/support', label: 'Support', desc: 'Chat & tickets' },
   { href: '/dashboard/hr', label: 'HR', desc: 'People & attendance' },
   { href: '/dashboard/gps', label: 'GPS', desc: 'Tracking' },
+  {
+    href: '/dashboard/info-tech',
+    label: 'Info Tech',
+    desc: 'Websites, apps & IT service requests',
+    external: true,
+  },
 ];
 
 export default function DashboardHome() {
