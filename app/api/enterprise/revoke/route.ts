@@ -3,6 +3,7 @@ import { requireSuper, clientMeta } from '@/lib/auth-session';
 import { getPrisma } from '@/lib/prisma';
 import { logStaffActivity } from '@/lib/staff-activity';
 import { SECTOR_SOURCES, sourceBaseUrl } from '@/lib/enterprise-sources';
+import { fetchWithTimeout } from '@/lib/fetch-timeout';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,14 +88,18 @@ export async function POST(request: NextRequest) {
       continue;
     }
     try {
-      const res = await fetch(`${base}${src.revokePath}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-admin-service-key': key,
+      const res = await fetchWithTimeout(
+        `${base}${src.revokePath}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-service-key': key,
+          },
+          body: JSON.stringify({ email, action }),
         },
-        body: JSON.stringify({ email, action }),
-      });
+        12_000
+      );
       const data = await res.json().catch(() => ({}));
       outcomes.push({
         source: src.id,
@@ -102,10 +107,12 @@ export async function POST(request: NextRequest) {
         detail: data.message || data.error || res.statusText,
       });
     } catch (e) {
+      const aborted =
+        e instanceof Error && (e.name === 'AbortError' || /aborted/i.test(e.message));
       outcomes.push({
         source: src.id,
         ok: false,
-        detail: e instanceof Error ? e.message : 'network',
+        detail: aborted ? 'timeout after 12s' : e instanceof Error ? e.message : 'network',
       });
     }
   }

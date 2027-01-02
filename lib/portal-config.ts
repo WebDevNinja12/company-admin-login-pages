@@ -4,8 +4,14 @@ import { MODULES } from './modules';
 
 const encoder = new TextEncoder();
 
-function secret() {
-  return encoder.encode(process.env.JWT_SECRET || 'dev-secret');
+function secret(): Uint8Array {
+  const s = process.env.JWT_SECRET?.trim();
+  if (s && s.length >= 16) return encoder.encode(s);
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be set (16+ chars) in production');
+  }
+  console.warn('[portal-config] JWT_SECRET missing — using insecure dev-only secret');
+  return encoder.encode('dev-secret-not-for-production');
 }
 
 export type LocksState = {
